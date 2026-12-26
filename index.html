@@ -81,6 +81,7 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 .sk{background:rgba(190,120,66,.14);animation:pu2 1s infinite alternate}@keyframes pu2{to{opacity:.45}}
 .fld input:focus-visible{outline:0}.fld:focus-within{outline:2px solid #E9835A;outline-offset:-2px}
 .ov{cursor:pointer}.sheet{cursor:auto}
+.abox{position:relative}.aq{position:absolute;right:16px;top:50%;margin-top:-16px;display:flex;gap:10px}.aq .round{width:48px;height:48px;color:var(--or)}
 </style>
 </head>
 <body>
@@ -92,7 +93,7 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 (function () { 'use strict';   // Hammasi yopiq funksiya ichida: iPhone’dagi Telegram sahifaga oʻzining head, style, css oʻzgaruvchilarini qoʻshadi
 /* Personal budjet: Telegram Mini App ekran qismi. Server: Code.gs (Google Apps Script). */
 var API_URL = 'https://script.google.com/macros/s/AKfycbyDNMFKNOJB5HvsJBB8B-7mjAga8PXLiVil3_vW9uw8761tszuTDC7wjMUZfJnJONRV/exec';          // shu yerga Apps Script → Deploy → Manage deployments dagi …/exec manzilini qoʻying
-var VERSION = '2026-12-26.3';
+var VERSION = '2026-12-26.4';
 
 var TG = window.Telegram && window.Telegram.WebApp;
 var INIT = TG && TG.initData || '';
@@ -547,11 +548,11 @@ function catsFor(type) {
 }
 function cur() { return S.wallet || (D.defaultWallet && D.defaultWallet[S.type === 'in' ? 'in' : 'out']) || D.wallets[0]; }
 function amountBox() {
-  var w = lat() ? exTo() : cur(), v = S.expr, sumv = sum(v), multi = v.indexOf('+') > 0, rate = S.pad === 'rate';
-  return '<button class="amt in" id="amt" data-a="pad" data-v="' + (S.pad ? '' : 'expr') + '" aria-label="Summa">' +
+  var w = lat() ? exTo() : cur(), v = S.expr, sumv = sum(v), multi = v.indexOf('+') > 0, rate = S.pad === 'rate', un = '<span class="mut" style="font-size:18px">' + (rate || !usd(w) ? "so'm" : '$') + '</span>', quick = !S.pad && !v;
+  return '<div class="abox"><button class="amt in" id="amt" data-a="pad" data-v="' + (S.pad ? '' : 'expr') + '" aria-label="Summa">' +
     '<div class="row sm mut"><span>' + (rate ? 'Kurs' : lat() ? 'Qancha tushdi, ' + wn(w) : S.type === 'exchange' ? "Qancha ketdi, " + wn(w) : 'Summani yozing') + '</span><span>' + (multi && !rate ? pretty(v) : '') + '</span></div>' +
-    '<div class="row" style="align-items:baseline"><div class="n' + (rate ? '' : v ? '' : ' ph') + '">' + (rate ? pretty(S.rate) || '0' : (multi ? num(sumv) : pretty(v)) || '0') + (S.pad ? '<span class="caret"></span>' : '') + '</div>' +
-    '<span class="mut" style="font-size:18px">' + (rate || !usd(w) ? "so'm" : '$') + '</span></div></button>';
+    '<div class="row" style="align-items:baseline' + (quick ? ';justify-content:flex-start' : '') + '"><div class="n' + (rate ? '' : v ? '' : ' ph') + '">' + (rate ? pretty(S.rate) || '0' : (multi ? num(sumv) : pretty(v)) || '0') + (S.pad ? '<span class="caret"></span>' : '') + '</div>' + un + '</div></button>' +
+    (quick ? '<div class="aq"><button class="round up press" data-a="voice" aria-label="Ovoz bilan kiritish">' + svg('mic') + '</button><button class="round up press" data-a="receipt" aria-label="Chek rasmidan kiritish">' + svg('cam') + '</button></div>' : '') + '</div>';
 }
 function walletRow(sel, act, skip) {
   return '<div class="scroll">' + D.wallets.filter(function (w) { return w !== skip; }).map(function (w) {
@@ -586,7 +587,7 @@ function vWrite() {
     var all = catsFor(S.type), top = all.slice(0, 7); if (S.cat && top.indexOf(S.cat) < 0) top[6] = S.cat;
     h += '<div class="cats">' + top.map(catBtn).join('') + '<button class="cat up press" data-a="allcats"><span class="disc" style="background:#ECDCCD;color:#6B4A38">' + svg('dots') + '</span><span>Hammasi</span></button></div>';
   }
-  h += '<div class="fld in"><input id="note" value="' + esc(S.note) + '" maxlength="300" placeholder="' + (S.askNote ? 'Nimaga ketdi? Qisqa yozing' : 'Izoh yozish') + '" enterkeyhint="done" aria-label="Izoh"><button data-a="cmd" aria-label="Matn yoki ovoz bilan tez yozish">' + svg('mic') + '</button><button data-a="receipt" aria-label="Chekni o\'qish">' + svg('cam') + '</button></div>';
+  h += '<div class="fld in"><input id="note" value="' + esc(S.note) + '" maxlength="300" placeholder="' + (S.askNote ? 'Nimaga ketdi? Qisqa yozing' : 'Izoh yozish') + '" enterkeyhint="done" aria-label="Izoh"></div>';
   h += '<button class="big press' + (ready() ? ' off' : '') + '" data-a="save">Saqlash</button><div class="sm mut" style="text-align:center;margin-top:13px">Sana: ' + esc(dname(S.date).toLowerCase()) + '</div>';
   if (D.debts && D.debts.length) h += D.debts.map(function (d, i) {
     return '<div class="warn"><div class="b">Ochiq qarz: ' + num(Math.round(d.owed)) + " so'm" + (d.lender ? ', ' + esc(d.lender) : '') + '</div><button data-a="settle" data-v="' + i + '">Dollarini berdim</button></div>';
@@ -914,13 +915,14 @@ function cmdsave() {
 }
 function put(es) { close(); es.forEach(push); buzz('ok'); say(es.length > 1 ? es.length + ' ta yozuv saqlandi' : 'Yozildi', es.length > 1 ? undefined : es[0].uid); draw(); }
 function voice() {
-  if (!navigator.mediaDevices || !window.MediaRecorder) return say("Bu telefonda ovoz yozib bo'lmadi");
+  if (!navigator.mediaDevices || !window.MediaRecorder) { cmd(); return say("Bu telefonda ovoz yozib bo'lmadi, matn bilan yozing"); }
   navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
-    var ch = [], r = new MediaRecorder(st); rec = { r: r, st: st, t: setTimeout(function () { stopRec(); }, 60000) };
+    var ch = [], r = new MediaRecorder(st);
     r.ondataavailable = function (e) { if (e.data.size) ch.push(e.data); };
     r.onstop = function () { st.getTracks().forEach(function (t) { t.stop(); }); if (r.cancel) return; reading('Ovozingiz o\'qilyapti…'); toWav(new Blob(ch, { type: r.mimeType })).then(function (b) { return api('voice', { audio: b, mime: 'audio/wav' }); }).then(heard).then(review, aiErr); };
-    open(shHead('Gapiring') + '<div class="mut" style="margin-top:10px">Masalan: «grocery 185 ming cash sum»</div><div class="rec">' + svg('mic') + '</div><button class="big press" data-a="recstop">Tayyor</button>'); r.start();
-  }, function () { say('Mikrofonga ruxsat berilmadi'); });
+    open(shHead('Gapiring') + '<div class="mut" style="margin-top:10px">Masalan: «grocery 185 ming cash sum»</div><div class="rec">' + svg('mic') + '</div><button class="big press" data-a="recstop">Tayyor</button><button class="big sec press" style="color:var(--or)" data-a="cmd">Matn bilan yozish</button>');
+    rec = { r: r, st: st, t: setTimeout(function () { stopRec(); }, 60000) }; r.start();   // oyna ochilgandan keyin: open() eski yozuvni bekor qiladi
+  }, function () { cmd(); say('Mikrofonga ruxsat berilmadi, matn bilan yozing'); });
 }
 function stopRec(cancel) { var x = rec; rec = null; if (!x) return; clearTimeout(x.t); x.r.cancel = cancel; if (x.r.state !== 'inactive') x.r.stop(); }
 function heard(j) {
@@ -945,9 +947,9 @@ function toWav(blob) {
   });
 }
 function receipt() {
-  var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*,application/pdf';
+  var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*,application/pdf'; i.style.display = 'none'; document.body.appendChild(i);
   i.onchange = function () {
-    var f = i.files[0]; if (!f) return; reading("Chek o'qilyapti…");
+    var f = i.files[0]; i.remove(); if (!f) return; reading("Chek o'qilyapti…");
     var p = f.type === 'application/pdf' ? f.arrayBuffer().then(function (b) { return [b64(new Uint8Array(b)), f.type]; }) : new Promise(function (ok, no) {
       var im = new Image(), u = URL.createObjectURL(f); im.onerror = function () { no(new Error("Rasmni ochib bo'lmadi")); };
       im.onload = function () { var k = Math.min(1, 1700 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok([c.toDataURL('image/jpeg', .85).split(',')[1], 'image/jpeg']); }; im.src = u;
