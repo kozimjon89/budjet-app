@@ -78,6 +78,8 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 ::-webkit-scrollbar{width:0;height:0}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
 #cmd{display:block;width:100%;margin-top:16px;border:0;outline:0;border-radius:20px;padding:15px 18px;font:inherit;font-size:17px;color:inherit;resize:none}.big.sec .i{vertical-align:-6px;margin-right:4px}
+.sk{background:rgba(190,120,66,.14);animation:pu2 1s infinite alternate}@keyframes pu2{to{opacity:.45}}
+.fld input:focus-visible{outline:0}.fld:focus-within{outline:2px solid #E9835A;outline-offset:-2px}
 </style>
 </head>
 <body>
@@ -86,10 +88,10 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 <div class="fade"></div>
 <nav class="in" aria-label="Bo'limlar"></nav>
 <script>
-'use strict';
+(function () { 'use strict';   // Hammasi yopiq funksiya ichida: iPhone’dagi Telegram sahifaga oʻzining head, style, css oʻzgaruvchilarini qoʻshadi
 /* Personal budjet: Telegram Mini App ekran qismi. Server: Code.gs (Google Apps Script). */
 var API_URL = 'https://script.google.com/macros/s/AKfycbyDNMFKNOJB5HvsJBB8B-7mjAga8PXLiVil3_vW9uw8761tszuTDC7wjMUZfJnJONRV/exec';          // shu yerga Apps Script → Deploy → Manage deployments dagi …/exec manzilini qoʻying
-var VERSION = '2026-12-26';
+var VERSION = '2026-12-26.2';
 
 var TG = window.Telegram && window.Telegram.WebApp;
 var INIT = TG && TG.initData || '';
@@ -425,19 +427,34 @@ var H = { q: '', month: '', wallet: '', cat: '', items: null, total: 0, busy: fa
 var sheet = null, toast = null, toastT = 0, sending = false, entered = false;
 
 /* ---------- server ---------- */
+function one(action, body, ms) {
+  var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, ms);
+  return { stop: function () { clearTimeout(t); ctl.abort(); }, p: fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ initData: INIT, action: action }, body)), signal: ctl.signal, redirect: 'follow' })
+    .then(function (r) { return r.json(); }, function () { throw net(); })
+    .then(function (j) { clearTimeout(t); if (!j.ok) { var e = new Error(j.error || 'Xato'); e.server = true; throw e; } return j; },
+      function (e) { clearTimeout(t); throw e.net || e.server ? e : net(); }) };
+}
 function api(action, body) {
   if (DEMO) return demoApi(action, body || {});
   if (!/^https:/.test(API_URL)) return Promise.reject(new Error("API_URL qo'yilmagan: index.html ichiga …/exec manzilini yozing"));
-  var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, action === 'voice' || action === 'receipt' ? 90000 : 45000);
-  return fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ initData: INIT, action: action }, body)), signal: ctl.signal, redirect: 'follow' })
-    .then(function (r) { return r.json(); }, function () { throw net(); })
-    .then(function (j) { clearTimeout(t); if (!j.ok) { var e = new Error(j.error || 'Xato'); e.server = true; throw e; } return j; },
-      function (e) { clearTimeout(t); throw e.net || e.server ? e : net(); });
+  if (!/^(init|stats|history)$/.test(action)) return one(action, body, action === 'voice' || action === 'receipt' ? 90000 : 45000).p;
+  // Oʻqish soʻrovi: sekin internetda javob kelmasa, ikkinchi va uchinchi soʻrov yonma-yon ketadi, birinchi kelgani olinadi
+  return new Promise(function (ok, no) {
+    var n = 0, bad = 0, end = false, live = [], ts = [];
+    function fin(f, v) { if (end) return; end = true; ts.forEach(clearTimeout); live.forEach(function (c) { c.stop(); }); f(v); }
+    function go() {
+      if (end || n >= 3) return;
+      n++; if (n > 1 && action === 'init' && !D && !S.slow) { S.slow = true; draw(); }
+      var c = one(action, body, 30000); live.push(c);
+      c.p.then(function (j) { fin(ok, j); }, function (e) { if (e.server) return fin(no, e); bad++; if (n < 3) ts.push(setTimeout(go, 1200)); else if (bad >= n) fin(no, e); });
+    }
+    go(); ts.push(setTimeout(go, 10000), setTimeout(go, 20000));
+  });
 }
-function net() { var e = new Error("Internet yo'q yoki server javob bermadi"); e.net = true; return e; }
+function net() { var e = new Error("Internet sekin yoki uzilgan, jadvaldan javob kelmadi"); e.net = true; return e; }
 
 function refresh() {
-  S.sync = true; S.err = ''; draw();
+  S.sync = true; S.slow = false; S.err = ''; draw();
   return api('init').then(function (j) {
     D = j; store('init', j); S.sync = false; draw(); flush();
   }, function (e) { S.sync = false; S.err = e.message; draw(); });
@@ -749,15 +766,26 @@ function head(t, right) { return '<div class="row" style="min-height:46px"><h1>'
 function seg(names, on, act) { return '<div class="seg in"><span class="thumb up" style="width:calc((100% - 6px)/' + names.length + ');transform:translateX(' + on * 100 + '%)"></span>' + names.map(function (n, i) { return '<button class="' + (i === on ? 'on' : '') + '" data-a="' + act + '" data-v="' + i + '">' + n + '</button>'; }).join('') + '</div>'; }
 function errBox(m, a) { return '<div class="warn"><div class="b">' + esc(m || S.err) + '</div><button data-a="' + (a || 'reload') + '">Qayta urinish</button></div>'; }
 
+function drawNav() { $('nav').innerHTML = '<span class="thumb up" style="transform:translateX(' + S.tab * 100 + '%)"></span>' + [['pen', 'Yozish'], ['bars', 'Hisobot'], ['list', 'Tarix']].map(function (x, i) { return '<button class="' + (i === S.tab ? 'on' : '') + '" data-a="tab" data-v="' + i + '">' + svg(x[0]) + x[1] + '</button>'; }).join(''); }
+function sk(h, r) { return '<div class="sk" style="height:' + h + 'px;border-radius:' + r + 'px"></div>'; }
+function loading() {
+  var i, w = '', c = ''; for (i = 0; i < 3; i++) w += sk(78, 18); for (i = 0; i < 8; i++) c += sk(86, 20);
+  return '<div class="mut" role="status" style="margin:14px 4px 0">' + (S.slow ? "Internet sekin ekan, yana urinib ko'ryapman…" : "Birinchi marta jadvaldan yuklanyapti, 10 soniyacha ketadi…") + '</div>' +
+    '<div style="margin-top:18px">' + sk(48, 24) + '</div><div style="margin-top:14px">' + sk(84, 24) + '</div><div class="quick" style="margin:16px 0 14px">' + w + '</div><div class="cats">' + c + '</div>';
+}
+// Xato jim qolmaydi: chizishda nimadir buzilsa, sababi ekranda koʻrinadi
 function draw() {
+  try { paint(); } catch (e) { try { $('#app').innerHTML = '<h1>Personal budjet</h1>' + errBox('Ekranda xato: ' + e.message); } catch (x) {} }
+}
+function paint() {
   var app = $('#app'), f = document.activeElement, fid = f && f.id, pos = fid && f.selectionStart;
-  if (!D) { app.innerHTML = head(hello(), '') + (S.err ? errBox() : '<div class="mut" style="margin-top:40px;text-align:center">Birinchi marta yuklanyapti…</div>'); return; }
+  drawNav();
+  if (!D) { app.innerHTML = head(hello(), '') + (S.err ? errBox() : loading()); return; }
   app.innerHTML = [vWrite, vStats, vHist][S.tab]() + (S.err && S.tab === 0 && !S.pad ? errBox() : '') + (DEMO && S.tab === 0 && !S.pad ? '<div class="sm mut" style="text-align:center;margin-top:8px">Namuna: raqamlar o\'ylab topilgan</div>' : '');
   document.body.classList.toggle('typing', S.tab === 0 && !!S.pad);
   if (S.tab === 2) drawHist();
   if (S.tab === 1) fill();
   if (fid && fid !== 'date' && $('#' + fid) && /^(note|q|lender|exact)$/.test(fid)) { var n = $('#' + fid); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
-  $('nav').innerHTML = '<span class="thumb up" style="transform:translateX(' + S.tab * 100 + '%)"></span>' + [['pen', 'Yozish'], ['bars', 'Hisobot'], ['list', 'Tarix']].map(function (x, i) { return '<button class="' + (i === S.tab ? 'on' : '') + '" data-a="tab" data-v="' + i + '">' + svg(x[0]) + x[1] + '</button>'; }).join('');
 }
 // Suyuqlik ekran ochilganda bir marta toʻladi, keyin tinch turadi
 function fill() {
@@ -943,7 +971,7 @@ function aisave() {
 /* ---------- bosishlar ---------- */
 var sure = 0;
 var ACT = {
-  tab: function (v) { S.tab = +v; S.pad = ''; S.bar = -1; S.err = ''; entered = false; draw(); scrollTo(0, 0); if (S.tab === 1) loadStats(); if (S.tab === 2 && !H.items) loadHist(); },
+  tab: function (v) { S.tab = +v; S.pad = ''; S.bar = -1; S.err = ''; entered = false; if (!D && !S.sync) return refresh(); draw(); scrollTo(0, 0); if (S.tab === 1) loadStats(); if (S.tab === 2 && !H.items) loadHist(); },
   type: function (v) { var t = ['out', 'in', 'exchange'][v]; if (t !== S.type) { S.type = t; S.cat = ''; S.wallet = t === 'exchange' && D.exPair ? D.exPair[0] : ''; S.to = ''; S.rate = ''; if (S.later) S.expr = ''; S.later = false; } draw(); },
   pad: function (v) { S.pad = v; if (v === 'rate' && !S.rate) S.rate = ''; if (!v) S.expr = S.expr.replace(/\+$/, ''); draw(); scrollTo(0, 0); },
   key: function (v) { key(v); draw(); }, quick: function (v) { S.expr = String(v); S.pad = ''; draw(); },
@@ -962,7 +990,9 @@ var ACT = {
 document.addEventListener('click', function (e) {
   if (sheet && e.target === sheet) return close();
   var b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
-  if (b.dataset.a !== 'save') buzz(); ACT[b.dataset.a](b.dataset.v, b);
+  if (b.dataset.a !== 'save') buzz();
+  if (!D && !/^(tab|reload|close)$/.test(b.dataset.a)) return;
+  try { ACT[b.dataset.a](b.dataset.v, b); } catch (x) { say('Xato: ' + x.message); }
 });
 var qT = 0;
 document.addEventListener('input', function (e) {
@@ -976,8 +1006,9 @@ document.addEventListener('input', function (e) {
 });
 document.addEventListener('change', function (e) { if (e.target.dataset && e.target.dataset.r && e.target.tagName === 'SELECT') return rvSet(e.target); var f = e.target.dataset && e.target.dataset.f; if (f) { H[f] = e.target.value; H.items = null; draw(); loadHist(); } });
 document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.target.id === 'note' || e.target.id === 'q')) e.target.blur(); if (e.key === 'Escape') close(); });
-window.addEventListener('online', flush);
-document.addEventListener('visibilitychange', function () { if (!document.hidden) flush(); });
+window.addEventListener('online', wake);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) wake(); });
+function wake() { if (!D && !S.sync) refresh(); else flush(); }
 
 /* Namuna rejimi: Telegramdan tashqarida ochilganda koʻrinadigan oʻylab topilgan raqamlar */
 function demoApi(action, b) {
@@ -1007,6 +1038,7 @@ function demoApi(action, b) {
 
 if (TG) { try { TG.ready(); TG.expand(); TG.setHeaderColor('#FCF1E5'); TG.setBackgroundColor('#FAE2CC'); if (TG.disableVerticalSwipes) TG.disableVerticalSwipes(); if (TG.BackButton) TG.BackButton.onClick(close); } catch (e) {} }
 draw(); refresh();
+})();
 </script>
 </body>
 </html>
