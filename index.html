@@ -80,6 +80,7 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 #cmd{display:block;width:100%;margin-top:16px;border:0;outline:0;border-radius:20px;padding:15px 18px;font:inherit;font-size:17px;color:inherit;resize:none}.big.sec .i{vertical-align:-6px;margin-right:4px}
 .sk{background:rgba(190,120,66,.14);animation:pu2 1s infinite alternate}@keyframes pu2{to{opacity:.45}}
 .fld input:focus-visible{outline:0}.fld:focus-within{outline:2px solid #E9835A;outline-offset:-2px}
+.ov{cursor:pointer}.sheet{cursor:auto}
 </style>
 </head>
 <body>
@@ -91,7 +92,7 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 (function () { 'use strict';   // Hammasi yopiq funksiya ichida: iPhone’dagi Telegram sahifaga oʻzining head, style, css oʻzgaruvchilarini qoʻshadi
 /* Personal budjet: Telegram Mini App ekran qismi. Server: Code.gs (Google Apps Script). */
 var API_URL = 'https://script.google.com/macros/s/AKfycbyDNMFKNOJB5HvsJBB8B-7mjAga8PXLiVil3_vW9uw8761tszuTDC7wjMUZfJnJONRV/exec';          // shu yerga Apps Script → Deploy → Manage deployments dagi …/exec manzilini qoʻying
-var VERSION = '2026-12-26.2';
+var VERSION = '2026-12-26.3';
 
 var TG = window.Telegram && window.Telegram.WebApp;
 var INIT = TG && TG.initData || '';
@@ -456,8 +457,18 @@ function net() { var e = new Error("Internet sekin yoki uzilgan, jadvaldan javob
 function refresh() {
   S.sync = true; S.slow = false; S.err = ''; draw();
   return api('init').then(function (j) {
-    D = j; store('init', j); S.sync = false; draw(); flush();
+    D = j; store('init', j); S.sync = false; draw(); flush(); fresh();
   }, function (e) { S.sync = false; S.err = e.message; draw(); });
+}
+// Telefon eski sahifani 10 daqiqacha eslab qoladi: yangisi chiqqan boʻlsa va hech narsa yozilmayotgan boʻlsa, bir marta yangilanadi
+function fresh() {
+  if (DEMO) return;
+  try { if (sessionStorage.getItem('bj:v') === VERSION) return; } catch (e) { return; }
+  fetch(location.pathname, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+    var m = t.match(/VERSION = '([^']+)'/);
+    if (!m || m[1] === VERSION || S.expr || S.note || S.pad || sheet || rec || Q.length) return;
+    sessionStorage.setItem('bj:v', VERSION); location.reload();
+  }).catch(function () {});
 }
 function loadStats() {
   api('stats').then(function (j) { ST = j; store('stats', j); if (S.tab === 1) draw(); }, function (e) { if (S.tab === 1) { S.err = e.message; draw(); } });
@@ -987,7 +998,17 @@ var ACT = {
   mgo: function (v) { S.m = v; entered = false; draw(); }, mon: function (v) { S.per = 1; S.m = v; entered = false; draw(); }, per: function (v) { S.per = +v; S.bar = -1; entered = false; draw(); }, bar: function (v) { S.bar = S.bar === +v ? -1 : +v; draw(); },
   bycat: function (v) { var full = D.outCats.map(function (c) { return c.name; }).filter(function (c) { return c.trim() === v; })[0] || v; H = { q: '', month: S.per === 2 ? '' : S.per === 1 && S.m || today().slice(0, 7), wallet: '', cat: full, items: null, total: 0, busy: false, err: '' }; ACT.tab(2); }
 };
+// Klaviatura: tashqariga bosilsa yoki ekran surilsa yopiladi (iPhone buni oʻzi qilmaydi)
+function hide() { var f = document.activeElement; if (f && /^(INPUT|TEXTAREA)$/.test(f.tagName)) { f.blur(); return true; } }
+var ty = null;
+document.addEventListener('touchstart', function (e) { ty = e.touches[0].clientY; }, { passive: true });
+document.addEventListener('touchmove', function (e) { if (ty !== null && Math.abs(e.touches[0].clientY - ty) > 24 && !e.target.closest('input,textarea')) { ty = null; hide(); } }, { passive: true });
+document.addEventListener('touchend', function (e) {
+  if (ty === null || e.target.closest('input,textarea,select,label,[data-a]')) return;   // tugmalar click'da koʻriladi
+  if (!hide() && S.pad && !sheet && !e.target.closest('.pad,.quick')) { S.pad = ''; S.expr = S.expr.replace(/\+$/, ''); draw(); }
+}, { passive: true });
 document.addEventListener('click', function (e) {
+  if (!e.target.closest('input,textarea,select,label')) hide();
   if (sheet && e.target === sheet) return close();
   var b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   if (b.dataset.a !== 'save') buzz();
