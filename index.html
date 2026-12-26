@@ -62,7 +62,6 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 .avg{position:absolute;left:-6px;right:-6px;border-top:1.5px dashed #8C6C5A;z-index:2;pointer-events:none}
 .lb{display:flex;justify-content:space-between;margin-top:9px;font-size:13px;color:var(--mut)}.lb span{flex:1;text-align:center}.lb .on{color:var(--ink);font-weight:700}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-top:16px}.mini{border-radius:18px;padding:12px}.mini .v{font-size:19px;font-weight:600;letter-spacing:-.03em;margin:3px 0 1px;white-space:nowrap}
-
 .bar{height:6px;border-radius:3px;background:#F3E4D7;margin-top:6px;overflow:hidden}.bar div{height:100%;border-radius:3px;background:linear-gradient(90deg,#FFB05C,#F06834)}
 .tag{padding:7px 13px;border-radius:16px;font-weight:600;font-size:14px;background:#DEE8CE;color:#3F6A1E;white-space:nowrap}.tag.r{background:#F8D5C8;color:#9A2E12}
 .sel{position:relative;display:inline-flex;align-items:center;flex:none}.sel select{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
@@ -73,15 +72,13 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 .sheet{width:100%;max-width:460px;max-height:90vh;overflow:auto;background:#FCF1E5;border-radius:30px 30px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));animation:su .26s cubic-bezier(.2,.9,.3,1)}@keyframes su{from{transform:translateY(40%)}}
 .f{display:block;margin-top:14px}.f>span{display:block;font-size:13px;color:var(--mut);margin:0 0 6px 4px}.f input,.f select{width:100%;height:50px;border-radius:18px;padding:0 16px;font-size:16px;-webkit-appearance:none;appearance:none}
 .wrap{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.sync{width:8px;height:8px;border-radius:50%;background:#F06834;display:inline-block;margin-left:8px;vertical-align:4px;animation:pu 1s infinite alternate}@keyframes pu{to{opacity:.2}}
-.rec{width:88px;height:88px;border-radius:50%;margin:22px auto;display:grid;place-items:center;color:#fff;background:linear-gradient(var(--b1),var(--b2));animation:rc 1.2s infinite alternate}.rec svg{width:38px;height:38px}@keyframes rc{to{box-shadow:0 0 0 18px rgba(240,104,52,.18)}}
 @media(max-height:790px){.typing nav,.typing .fade{display:none}.typing #app{padding-bottom:20px}.typing .pad button{height:clamp(46px,8vh,64px)}.typing .pad .ok{height:auto}}
 ::-webkit-scrollbar{width:0;height:0}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
-#cmd{display:block;width:100%;margin-top:16px;border:0;outline:0;border-radius:20px;padding:15px 18px;font:inherit;font-size:17px;color:inherit;resize:none}.big.sec .i{vertical-align:-6px;margin-right:4px}
+.big.sec .i{vertical-align:-6px;margin-right:4px}
 .sk{background:rgba(190,120,66,.14);animation:pu2 1s infinite alternate}@keyframes pu2{to{opacity:.45}}
 .fld input:focus-visible{outline:0}.fld:focus-within{outline:2px solid #E9835A;outline-offset:-2px}
 .ov{cursor:pointer}.sheet{cursor:auto}
-.abox{position:relative}.aq{position:absolute;right:16px;top:50%;margin-top:-16px;display:flex;gap:10px}.aq .round{width:48px;height:48px;color:var(--or)}
 </style>
 </head>
 <body>
@@ -93,7 +90,7 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 (function () { 'use strict';   // Hammasi yopiq funksiya ichida: iPhone’dagi Telegram sahifaga oʻzining head, style, css oʻzgaruvchilarini qoʻshadi
 /* Personal budjet: Telegram Mini App ekran qismi. Server: Code.gs (Google Apps Script). */
 var API_URL = 'https://script.google.com/macros/s/AKfycbyDNMFKNOJB5HvsJBB8B-7mjAga8PXLiVil3_vW9uw8761tszuTDC7wjMUZfJnJONRV/exec';          // shu yerga Apps Script → Deploy → Manage deployments dagi …/exec manzilini qoʻying
-var VERSION = '2026-12-26.4';
+var VERSION = '2026-12-26.5';
 
 var TG = window.Telegram && window.Telegram.WebApp;
 var INIT = TG && TG.initData || '';
@@ -134,269 +131,10 @@ function store(k, v) { if (DEMO) return; try { localStorage.setItem('bj:' + k, J
 function buzz(t) { try { t === 'ok' || t === 'error' ? TG.HapticFeedback.notificationOccurred(t === 'ok' ? 'success' : 'error') : TG.HapticFeedback.impactOccurred('light'); } catch (e) {} }
 
 /* ---------- ikonkalar ---------- */
-/* PARSER START */
-var CMD = (function () {
-  var UNITS = { 'bir': 1, 'bitta': 1, 'ikki': 2, 'ikkita': 2, 'uch': 3, "to'rt": 4, 'tort': 4, 'besh': 5, 'olti': 6, 'yetti': 7,
-    'sakkiz': 8, "to'qqiz": 9, 'toqqiz': 9 };
-  var TENS = { "o'n": 10, 'yigirma': 20, "o'ttiz": 30, 'ottiz': 30, 'qirq': 40, 'ellik': 50, 'oltmish': 60, 'yetmish': 70,
-    'sakson': 80, "to'qson": 90, 'toqson': 90 };
-  // Inglizcha sonlar: ovozni matnga aylantirgan dastur koʻpincha soʻz bilan yozadi
-  var EN_UNITS = { 'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10,
-    'eleven': 11, 'twelve': 12, 'thirteen': 13, 'fourteen': 14, 'fifteen': 15, 'sixteen': 16, 'seventeen': 17, 'eighteen': 18, 'nineteen': 19 };
-  var EN_TENS = { 'twenty': 20, 'thirty': 30, 'forty': 40, 'fourty': 40, 'fifty': 50, 'sixty': 60, 'seventy': 70, 'eighty': 80, 'ninety': 90 };
-  var SCALES = [['milliard', 1e9], ['mlrd', 1e9], ['billion', 1e9], ['million', 1e6], ['mln', 1e6], ['миллион', 1e6], ['млн', 1e6],
-    ['ming', 1e3], ['минг', 1e3], ['тыс', 1e3], ['thousand', 1e3], ['yuz', 100], ['hundred', 100]];
-  var SOM = /^(so'm|som|sum|soum|summ|сум|сўм|uzs)/, USDW = /^(\$|dollar|usd|доллар|долл)/;
-  // "cash sum" ni ovoz dasturi "cash some", "cash son" deb ham yozadi
-  var SOM_AFTER_WALLET = /^(so'm|som|sum|soum|summ|some|son|sun|сум|сўм|uzs)/;
-  var STOP = " ga ni da dan uchun ham va bilan to'ladim toladim berdim berildi ketdi sarfladim sarf xarajat qildim oldim sotib " +
-    "pul puli pulini summa for to on at paid spent the an my bu shu edi bo'ldi boldi ";
-  var GENERIC = ' expenses expense fee for the with of and my myself kids kid lesson lessons old new own app cash ';
-  // Oʻzbekcha soʻz → sheetdagi kategoriya (sheetda bor boʻlsagina ishlatiladi)
-  var SYN = { 'dori': 'Medicine', 'dorixona': 'Medicine', 'apteka': 'Medicine', 'bozor': 'Grocery', 'oziq': 'Grocery',
-    'produkt': 'Grocery', 'korzinka': 'Grocery', 'makro': 'Grocery', 'havas': 'Grocery', 'taksi': 'Taxi', 'yandex': 'Taxi',
-    'shifokor': 'Doctor', 'vrach': 'Doctor', 'doktor': 'Doctor', 'klinika': 'Doctor', 'svet': 'Electricity', 'elektr': 'Electricity',
-    'gaz': 'Natural gas', 'telefon': 'Mobile payment', 'mobil': 'Mobile payment', 'xayriya': 'Charity', 'sadaqa': 'Charity',
-    'ehson': 'Charity', 'maktab': 'School', 'kiyim': 'Clothing', 'sartarosh': 'Barbershop', 'moyka': 'Car wash',
-    'avtomoyka': 'Car wash', 'tushlik': 'Lunch', 'parkovka': 'Parking fee', 'xotin': "Wife's expenses", 'ayolim': "Wife's expenses",
-    'rafiqam': "Wife's expenses", "ro'zg'or": 'Household expenses', 'tozalash': 'Home cleaning', 'uborka': 'Home cleaning',
-    'suv': 'Drinking water', 'soliq': 'Tax', 'jarima': 'Traffic fine', 'shtraf': 'Traffic fine', 'sayohat': 'Travel',
-    'benzin': 'Car costs', 'metan': 'Car costs', 'propan': 'Car costs', 'kitob': 'Books', 'sport': 'Gym ', 'boshqa': 'Other',
-    'dadam': "Father's pension", 'otam': "Father's pension", 'onam': "Mother's pension", 'oyim': "Mother's pension" };
-
-  function clean(s) { return String(s || '').toLowerCase().replace(/[ʻʼ’‘`´]/g, "'").replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim(); }
-  function tokenize(text) {
-    var s = clean(text)
-      .replace(/(\d)[\s  ](?=\d{3}(?!\d))/g, '$1')
-      .replace(/(\d),(?=\d{3}(?!\d))/g, '$1')
-      .replace(/(\d),(?=\d)/g, '$1.');
-    return (s.match(/\$|\d+(?:\.\d+)?|[a-zа-яёўқғҳ']+/g) || [])
-      .map(function (t) { return { t: t.replace(/^'+|'+$/g, ''), used: false }; })
-      .filter(function (x) { return x.t; });
-  }
-  function numWord(w) {
-    if (/^\d+(\.\d+)?$/.test(w)) return { n: parseFloat(w), k: 'digit' };
-    if (UNITS[w] != null) return { n: UNITS[w], k: 'unit' };
-    if (EN_UNITS[w] != null) return { n: EN_UNITS[w], k: 'unit' };
-    if (TENS[w] != null) return { n: TENS[w], k: 'tens' };
-    if (EN_TENS[w] != null) return { n: EN_TENS[w], k: 'tens' };
-    if (w === 'yarim' || w === 'half') return { half: true, k: 'half' };
-    for (var i = 0; i < SCALES.length; i++) if (w.indexOf(SCALES[i][0]) === 0) return { scale: SCALES[i][1], k: 'scale' };
-    return null;
-  }
-  function hasNumber(text) { return tokenize(text).some(function (x) { return numWord(x.t); }); }
-  function evalNum(parts) {
-    var total = 0, cur = 0;
-    parts.forEach(function (p) {
-      if (p.n != null) cur += p.n;
-      else if (p.half) cur += 0.5;
-      else if (p.scale === 100) cur = (cur || 1) * 100;
-      else { total += (cur || 1) * p.scale; cur = 0; }
-    });
-    return total + cur;
-  }
-  function shift(isoDate, d) { var p = isoDate.split('-').map(Number); var x = new Date(p[0], p[1] - 1, p[2] + d);
-    return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); }
-  function lev(a, b) {
-    var m = a.length, n = b.length, d = [], i, j;
-    for (i = 0; i <= m; i++) d[i] = [i];
-    for (j = 1; j <= n; j++) d[0][j] = j;
-    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++)
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    return d[m][n];
-  }
-  function stem(w) {
-    w = w.replace(/'s$/, '');
-    if (w.length > 4 && /ies$/.test(w)) return w.slice(0, -3) + 'y';
-    if (w.length > 3 && /s$/.test(w) && !/ss$/.test(w)) return w.slice(0, -1);
-    return w;
-  }
-  function roleOf(w) { return /(ga|ka|qa)$/.test(w) ? 'to' : (/(dan|tan)$/.test(w) ? 'from' : null); }
-
-  function findWallets(toks) {
-    var found = [];
-    for (var i = 0; i < toks.length; i++) {
-      if (toks[i].used) continue;
-      var a = toks[i].t, b = toks[i + 1] && !toks[i + 1].used ? toks[i + 1].t : '';
-      var cash = /^(cash|cache|kesh|kash|naqd|nalich|налич)/.test(a), card = /^(card|kart|kard|cart|plastik|uzcard|humo)/.test(a);
-      var w = null, n = 1;
-      if (/^master/.test(a) && /^(card|kart)/.test(b)) { w = 'Master card'; n = 2; }
-      else if (/^master/.test(a)) w = 'Master card';
-      else if (/^(visa|viza)/.test(a) && /^(card|kart)/.test(b)) { w = 'Visa'; n = 2; }
-      else if (/^(visa|viza)/.test(a)) w = 'Visa';
-      else if (cash && USDW.test(b)) { w = 'Cash dollar'; n = 2; }
-      else if (cash && SOM_AFTER_WALLET.test(b)) { w = 'Cash sum'; n = 2; }
-      else if (card && SOM_AFTER_WALLET.test(b)) { w = 'Card sum'; n = 2; }
-      else if (cash && /^pul/.test(b)) { w = 'CASH'; n = 2; }
-      else if (card) w = 'Card sum';
-      else if (cash) w = 'CASH';
-      if (!w) continue;
-      found.push({ w: w, role: roleOf(toks[i + n - 1].t) });
-      for (var j = 0; j < n; j++) toks[i + j].used = true;
-      i += n - 1;
-    }
-    return found;
-  }
-
-  function findNumbers(toks) {
-    var out = [];
-    for (var i = 0; i < toks.length; i++) {
-      if (toks[i].used) continue;
-      var first = numWord(toks[i].t);
-      if (!first) continue;
-      var parts = [first], prev = first, lastScale = first.scale || 0, j = i + 1;
-      while (j < toks.length && !toks[j].used) {
-        var w = toks[j].t, q = numWord(w);
-        if (!q && (w === 'k' || w === 'к') && prev.k !== 'scale') q = { scale: 1e3, k: 'scale' };
-        if (!q && (w === 'm' || w === 'м') && prev.k !== 'scale') q = { scale: 1e6, k: 'scale' };
-        if (!q) break;
-        if (q.k === 'digit' && (prev.k !== 'scale' || q.n >= lastScale)) break;          // "100 12100" — ikki xil son
-        if ((q.k === 'unit' || q.k === 'tens') && prev.k === 'digit') break;
-        if (q.k === 'unit' && prev.k === 'unit') break;
-        if (q.k === 'tens' && (prev.k === 'unit' || prev.k === 'tens')) break;
-        if (q.scale) lastScale = q.scale;
-        parts.push(q); prev = q; j++;
-      }
-      var ent = { v: Math.round(evalNum(parts) * 100) / 100, cur: null };
-      if (i > 0 && toks[i - 1].t === '$') { ent.cur = 'USD'; toks[i - 1].used = true; }
-      if (i > 0 && /^(kurs|курс|rate)/.test(toks[i - 1].t)) { ent.rate = true; toks[i - 1].used = true; }
-      if (j < toks.length && !toks[j].used && USDW.test(toks[j].t)) { ent.cur = 'USD'; j++; }
-      else if (j < toks.length && !toks[j].used && SOM.test(toks[j].t)) { ent.cur = 'UZS'; j++; }
-      if (j < toks.length && !toks[j].used && /^(dan|tan)$/.test(toks[j].t)) { ent.dan = true; j++; }
-      for (var x = i; x < j; x++) toks[x].used = true;
-      out.push(ent);
-      i = j - 1;
-    }
-    return out;
-  }
-
-  function matchCategory(rest, type, ctx) {
-    var lists = type === 'in' ? [['in', ctx.inCats]] : type === 'out' ? [['out', ctx.outCats]] : [['out', ctx.outCats], ['in', ctx.inCats]];
-    var text = ' ' + rest.filter(Boolean).join(' ') + ' ';
-    var syn = {};
-    rest.forEach(function (r, idx) {
-      if (!r) return;
-      Object.keys(SYN).forEach(function (k) {
-        if (r === k || (r.indexOf(k) === 0 && r.length - k.length <= 5 && k.length >= 3)) {
-          var key = clean(SYN[k]); (syn[key] = syn[key] || []).push(idx);
-        }
-      });
-    });
-    var best = null;
-    lists.forEach(function (L) {
-      L[1].forEach(function (name) {
-        if (name === 'Exchange') return;
-        var cn = clean(name), score = 0, used = [], sig = 0, hit = 0;
-        var exact = !!cn && text.indexOf(' ' + cn + ' ') >= 0;
-        cn.split(' ').forEach(function (w0) {
-          if (w0.length < 3 || GENERIC.indexOf(' ' + w0 + ' ') >= 0) return;
-          var w = stem(w0), got = false;
-          sig++;
-          rest.forEach(function (r0, idx) {
-            if (got || !r0 || used.indexOf(idx) >= 0) return;
-            var r = stem(r0);
-            var s = r === w ? 20
-              : (r.length >= 4 && (r.indexOf(w) === 0 || w.indexOf(r) === 0)) ? 15
-              : (w.length >= 5 && r.length >= 4 && lev(r, w) <= (w.length >= 8 ? 2 : 1)) ? 10 : 0;
-            if (s) { score += s; used.push(idx); got = true; }
-          });
-          if (got) hit++;
-        });
-        if (exact) cn.split(' ').forEach(function (w) { var ix = rest.indexOf(w); if (ix >= 0 && used.indexOf(ix) < 0) used.push(ix); });
-        // Asosiy soʻzlari toʻliq aytilgan nom yutadi; koʻproq soʻzi mos kelgani ("lunch with my family") qisqasidan ("Lunch") ustun
-        if (exact || (sig && hit === sig)) score = 100 + 10 * hit + (exact ? 5 : 0);
-        if (syn[cn] && score < 100) { score += 60; used = used.concat(syn[cn]); }
-        if (!score) return;
-        var u = (ctx.usage && ctx.usage[L[0]] && ctx.usage[L[0]][name]) || 0;
-        if (!best || score > best.score || (score === best.score && u > best.u)) best = { name: name, type: L[0], score: score, u: u, used: used };
-      });
-    });
-    return best && best.score >= 10 ? best : null;
-  }
-
-  function parseSeg(raw, ctx) {
-    raw = String(raw);
-    var fee = null, fm = raw.match(/(\d+(?:[.,]\d+)?)\s*(?:%|foiz|percent|процент)/i) || raw.match(/(?:komissiya\w*|комисси\w*|commission)\s+(\d+(?:[.,]\d+)?)/i);
-    if (fm) { fee = parseFloat(fm[1].replace(',', '.')); raw = raw.replace(fm[0], ' '); }
-    if (/komissiyasiz|без\s+комисси|no\s+fee|without\s+fee/i.test(raw)) fee = 0;
-    raw = raw.replace(/komissiya\w*|комисси\w*|commission/gi, ' ');
-    var toks = tokenize(raw);
-    var e = { type: null, category: null, amount: 0, wallet: null, to: null, rate: null, date: ctx.today, note: '' };
-    toks.forEach(function (k) {
-      var w = k.t;
-      if (/^(exchange|almashtir|ayirbosh|obmen|обмен|konvert|convert)/.test(w)) { e.type = 'exchange'; k.used = true; }
-      else if (/^(kirim|income|tushum|daromad|приход)/.test(w)) { e.type = 'in'; k.used = true; }
-      else if (w === 'chiqim' || w === 'расход') { k.used = true; }
-      else if (w === 'bugun' || w === 'today' || w === 'сегодня') { k.used = true; }
-      else if (w === 'kecha' || w === 'yesterday' || w === 'вчера') { e.date = shift(ctx.today, -1); k.used = true; }
-    });
-    for (var i = 0; i + 1 < toks.length; i++) {
-      if (/^o'?tgan$/.test(toks[i].t) && /^kun/.test(toks[i + 1].t)) { e.date = shift(ctx.today, -2); toks[i].used = toks[i + 1].used = true; }
-    }
-    var ws = findWallets(toks);
-    var distinct = ws.map(function (x) { return x.w; }).filter(function (w, ix, a) { return a.indexOf(w) === ix; });
-    if (!e.type && distinct.length >= 2) e.type = 'exchange';
-    var nums = findNumbers(toks), amt = null, rate = null;
-    // "100 dollar kartaga 12000": dollar summa soʻm hamyonga "-ga" bilan → bu almashtirish
-    if (!e.type && ws.length === 1 && ws[0].role === 'to' && ws[0].w !== 'CASH') {
-      var c0 = (nums.filter(function (n) { return !n.rate; })[0] || {}).cur;
-      if (c0 && (c0 === 'USD') !== ctx.isUsd(ws[0].w)) e.type = 'exchange';
-    }
-    nums.forEach(function (n) {
-      if (n.rate || (n.dan && e.type === 'exchange')) rate = rate || n;
-      else if (!amt) amt = n;
-      else if (!rate && e.type === 'exchange') rate = n;
-    });
-    if (!amt) return e;
-    e.amount = amt.v;
-    var cur = amt.cur;
-    if (!cur) { var uw = ws.filter(function (x) { return x.w !== 'CASH'; })[0]; if (uw && e.type !== 'exchange') cur = ctx.isUsd(uw.w) ? 'USD' : 'UZS'; }
-    var cashBy = function (c) { return c === 'USD' ? 'Cash dollar' : 'Cash sum'; };
-
-    if (e.type === 'exchange') {
-      var from = null, to = null;
-      ws.forEach(function (x) { if (x.role === 'to' && !to) to = x; else if (x.role === 'from' && !from) from = x; });
-      ws.forEach(function (x) { if (x !== from && x !== to) { if (!from) from = x; else if (!to) to = x; } });
-      var fw = from ? (from.w === 'CASH' ? cashBy(cur) : from.w) : null;
-      var tw = to ? to.w : null;
-      if (tw === 'CASH') tw = (!fw || fw === 'Cash dollar' || fw === 'Card sum' || fw === 'Cash sum') ? 'Cash sum' : 'Cash dollar';
-      if (!fw && cur === 'USD' && tw !== 'Cash dollar') fw = 'Cash dollar';
-      if (!fw && cur === 'UZS' && tw && tw !== 'Cash sum') fw = 'Cash sum';
-      e.category = 'Exchange'; e.wallet = fw; e.to = tw && tw !== fw ? tw : null;
-      e.rate = rate && rate.v >= 100 ? rate.v : null;
-      e.fee = fee;
-      return e;
-    }
-    var w0 = ws[0] ? ws[0].w : null;
-    e.wallet = w0 === 'CASH' ? cashBy(cur) : (w0 || (cur === 'USD' ? 'Cash dollar' : null));
-    var rest = toks.map(function (x) { return x.used ? null : x.t; });
-    var m = matchCategory(rest, e.type, ctx);
-    if (m) { e.category = m.name; e.type = e.type || m.type; m.used.forEach(function (ix) { rest[ix] = null; }); }
-    e.type = e.type || 'out';
-    e.note = rest.filter(function (w) { return w && w.length > 1 && STOP.indexOf(' ' + w + ' ') < 0; }).join(' ').slice(0, 80);
-    return e;
-  }
-
-  function parse(text, ctx) {
-    var src = String(text || '')
-      .replace(/\b(hundred|thousand|million|yuz|ming)\s+and\s+/gi, '$1 ')     // "one hundred and twenty"
-      .replace(/\s+and\s+a\s+half\b/gi, ' half')                               // "one and a half million"
-      .replace(/(\d)\s*k\b/gi, '$1k');
-    var parts = src.split(/[;\n]+|,\s+|\.\s+|\s+(?:va|and|hamda|keyin|и)\s+/i)
-      .map(function (x) { return x.trim(); }).filter(Boolean);
-    var segs = [];
-    parts.forEach(function (p) { if (!segs.length || hasNumber(p)) segs.push(p); else segs[segs.length - 1] += ' ' + p; });
-    if (segs.length > 1 && !hasNumber(segs[0])) { segs[1] = segs[0] + ' ' + segs[1]; segs.shift(); }
-    return segs.map(function (s) { return parseSeg(s, ctx); }).filter(function (e) { return e.amount > 0; });
-  }
-  return { parse: parse, syn: SYN };
-})();
-/* PARSER END */
-
 var IC = {
   pen: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>', bars: '<path d="M6 20v-6M12 20V5M18 20V10" stroke-width="3.6"/>', list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1"/>',
   cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="3.5"/><path d="M4 10.5h16M8.5 3.500v4M15.5 3.500v4"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
-  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.500a6.5 6.5 0 0 0 13 0M12 18v3"/>', cam: '<path d="M4 8h3.500L9 5.500h6L16.5 8H20v11H4z"/><circle cx="12" cy="13" r="3.3"/>',
+  
   del: '<path d="M8.5 5.500H20v13H8.500L3 12zM11.5 9.500l5 5M16.5 9.500l-5 5"/>', dots: '<path d="M6 12h.1M12 12h.1M18 12h.1" stroke-width="3"/>', swap: '<path d="M4 9h15l-4-4M20 15H5l4 4"/>',
   cart: '<path d="M3 4h2l2.4 11h10l2-8H6.2"/><path d="M9 19h.1M16.5 19h.1" stroke-width="3"/>', person: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/>',
   heart: '<path d="M12 20S4 15 4 9.300C4 5 9.8 4 12 8c2.2-4 8-3 8 1.300C20 15 12 20 12 20z"/>', plus: '<path d="M9.5 4h5v5.500H20v5h-5.500V20h-5v-5.500H4v-5h5.500z"/>', pill: '<rect x="3" y="8.5" width="18" height="7" rx="3.5"/><path d="M12 8.500v7"/>',
@@ -439,7 +177,7 @@ function one(action, body, ms) {
 function api(action, body) {
   if (DEMO) return demoApi(action, body || {});
   if (!/^https:/.test(API_URL)) return Promise.reject(new Error("API_URL qo'yilmagan: index.html ichiga …/exec manzilini yozing"));
-  if (!/^(init|stats|history)$/.test(action)) return one(action, body, action === 'voice' || action === 'receipt' ? 90000 : 45000).p;
+  if (!/^(init|stats|history)$/.test(action)) return one(action, body, 45000).p;
   // Oʻqish soʻrovi: sekin internetda javob kelmasa, ikkinchi va uchinchi soʻrov yonma-yon ketadi, birinchi kelgani olinadi
   return new Promise(function (ok, no) {
     var n = 0, bad = 0, end = false, live = [], ts = [];
@@ -467,7 +205,7 @@ function fresh() {
   try { if (sessionStorage.getItem('bj:v') === VERSION) return; } catch (e) { return; }
   fetch(location.pathname, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     var m = t.match(/VERSION = '([^']+)'/);
-    if (!m || m[1] === VERSION || S.expr || S.note || S.pad || sheet || rec || Q.length) return;
+    if (!m || m[1] === VERSION || S.expr || S.note || S.pad || sheet || Q.length) return;
     sessionStorage.setItem('bj:v', VERSION); location.reload();
   }).catch(function () {});
 }
@@ -548,11 +286,10 @@ function catsFor(type) {
 }
 function cur() { return S.wallet || (D.defaultWallet && D.defaultWallet[S.type === 'in' ? 'in' : 'out']) || D.wallets[0]; }
 function amountBox() {
-  var w = lat() ? exTo() : cur(), v = S.expr, sumv = sum(v), multi = v.indexOf('+') > 0, rate = S.pad === 'rate', un = '<span class="mut" style="font-size:18px">' + (rate || !usd(w) ? "so'm" : '$') + '</span>', quick = !S.pad && !v;
-  return '<div class="abox"><button class="amt in" id="amt" data-a="pad" data-v="' + (S.pad ? '' : 'expr') + '" aria-label="Summa">' +
+  var w = lat() ? exTo() : cur(), v = S.expr, sumv = sum(v), multi = v.indexOf('+') > 0, rate = S.pad === 'rate', un = '<span class="mut" style="font-size:18px">' + (rate || !usd(w) ? "so'm" : '$') + '</span>';
+  return '<button class="amt in" id="amt" data-a="pad" data-v="' + (S.pad ? '' : 'expr') + '" aria-label="Summa">' +
     '<div class="row sm mut"><span>' + (rate ? 'Kurs' : lat() ? 'Qancha tushdi, ' + wn(w) : S.type === 'exchange' ? "Qancha ketdi, " + wn(w) : 'Summani yozing') + '</span><span>' + (multi && !rate ? pretty(v) : '') + '</span></div>' +
-    '<div class="row" style="align-items:baseline' + (quick ? ';justify-content:flex-start' : '') + '"><div class="n' + (rate ? '' : v ? '' : ' ph') + '">' + (rate ? pretty(S.rate) || '0' : (multi ? num(sumv) : pretty(v)) || '0') + (S.pad ? '<span class="caret"></span>' : '') + '</div>' + un + '</div></button>' +
-    (quick ? '<div class="aq"><button class="round up press" data-a="voice" aria-label="Ovoz bilan kiritish">' + svg('mic') + '</button><button class="round up press" data-a="receipt" aria-label="Chek rasmidan kiritish">' + svg('cam') + '</button></div>' : '') + '</div>';
+    '<div class="row" style="align-items:baseline"><div class="n' + (rate ? '' : v ? '' : ' ph') + '">' + (rate ? pretty(S.rate) || '0' : (multi ? num(sumv) : pretty(v)) || '0') + (S.pad ? '<span class="caret"></span>' : '') + '</div>' + un + '</div></button>';
 }
 function walletRow(sel, act, skip) {
   return '<div class="scroll">' + D.wallets.filter(function (w) { return w !== skip; }).map(function (w) {
@@ -813,7 +550,7 @@ function drawToast() {
 
 /* ---------- pastdan chiqadigan oynalar ---------- */
 function open(html) { close(); sheet = document.createElement('div'); sheet.className = 'ov'; sheet.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '</div>'; document.body.appendChild(sheet); if (TG && TG.BackButton) TG.BackButton.show(); }
-function close() { if (sheet) sheet.remove(); sheet = null; if (rec) stopRec(true); if (TG && TG.BackButton) TG.BackButton.hide(); }
+function close() { if (sheet) sheet.remove(); sheet = null; if (TG && TG.BackButton) TG.BackButton.hide(); }
 function shHead(t) { return '<div class="row"><h1 style="font-size:22px">' + esc(t) + '</h1><button class="round up" data-a="close" aria-label="Yopish"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'; }
 function allCats() { open(shHead('Kategoriyalar') + '<div class="fld in"><input id="cq" placeholder="Qidirish" aria-label="Kategoriya qidirish"></div><div class="cats" id="cl" style="margin-top:16px">' + catsFor(S.type).map(catBtn).join('') + '</div>'); }
 function opt(v, l, s) { return '<option value="' + esc(v) + '"' + (v === s ? ' selected' : '') + '>' + esc(l) + '</option>'; }
@@ -862,125 +599,6 @@ function ssave(btn) {
   api('settle', { ref: refOf(se), given: v.g, rate: v.r, fee: v.f, change: ch, changeTo: ch ? to : '' }).then(function (j) { take(j); if (D.recent) { D.recent = D.recent.map(function (x) { return x.sheet === 'out' && x.row === se.row ? j.saved : x; }); if (j.extra) D.recent.unshift(j.extra); } close(); H.items = null; say('Qarz yopildi'); draw(); }, function (x) { free(btn); say(x.message); });
 }
 
-/* ---------- ovoz va chek ---------- */
-var rec = null, ai = [], cmdT = '';
-/* Matn bilan tez yozish: internetsiz va AI'siz, telefonning oʻzida tushunadi (parser.js, eski ilovadan) */
-function ctx() { return { outCats: D.outCats.map(function (c) { return c.name; }), inCats: D.inCats, usage: D.usage, today: today(), isUsd: usd }; }
-function norm(e) {
-  var t = e.type === 'exchange' || e.type === 'in' ? e.type : 'out', x = { type: t, category: e.category || '', amount: Number(e.amount) || 0, wallet: e.wallet || '', to: e.to || '', rate: +e.rate > 0 ? +e.rate : 0, fee: e.fee, date: /^\d{4}-\d{2}-\d{2}$/.test(e.date || '') ? e.date : today(), note: e.note || '' };
-  if (t === 'exchange') {
-    if (!x.wallet && D.exPair) x.wallet = D.exPair[0];
-    if (!x.to && D.exPair && D.exPair[1] !== x.wallet) x.to = D.exPair[1];
-    if (x.to === x.wallet) x.to = '';
-    if (!x.rate && x.wallet && x.to && usd(x.wallet) !== usd(x.to)) x.rate = rateFor(x.wallet, x.to);
-    var f = x.fee == null || x.fee === '' ? NaN : +x.fee; x.fee = x.wallet === 'Cash dollar' && x.to === 'Card sum' ? (f >= 0 && f <= 5 ? f : load('fee', 1.1)) : 0;
-  } else if (!x.wallet) x.wallet = x.category && D.favWallet && D.favWallet[t] && D.favWallet[t][x.category] || D.defaultWallet && D.defaultWallet[t] || '';
-  return x;
-}
-function lack(o) {
-  if (!(o.amount > 0)) return 'Summani yozing'; if (!o.wallet) return 'Hamyonni tanlang';
-  if (o.type !== 'exchange') return o.category ? '' : 'Kategoriyani tanlang';
-  if (!o.to || o.to === o.wallet) return 'Pul qayerga tushganini tanlang';
-  return usd(o.wallet) !== usd(o.to) && !(o.rate > 0) ? 'Kursni yozing' : '';
-}
-// Serverga ketadigan koʻrinish: kartaga komissiyali almashtirishda kurs butun songa yaxlitlanadi, asl kurs izohda qoladi
-function final(x) {
-  var o = { type: x.type, date: x.date, wallet: x.wallet, amount: Math.round(x.amount * 100) / 100, note: x.note || '' };
-  if (x.type !== 'exchange') { o.category = x.category; if (x.type === 'in' && !usd(x.wallet)) o.rate = D.lastRate; return o; }
-  o.to = x.to; if (usd(x.wallet) === usd(x.to)) return o;
-  o.rate = x.rate;
-  if (x.fee > 0 && x.wallet === 'Cash dollar' && x.to === 'Card sum') { o.rate = Math.round(x.rate / (1 + x.fee / 100)); o.note = 'Kurs ' + num(x.rate).replace(/\u00a0/g, ' ') + ', komissiya ' + num(x.fee) + '%' + (o.note ? ' · ' + o.note : ''); }
-  return o;
-}
-var EXS = ['medicine 150k cash sum', 'taksi 30 ming, bozor 200 ming naqd', "100$ almashtirdim naqd so'mga 12100"];
-function cmd() {
-  open(shHead('Tez yozish') + '<textarea class="in" id="cmd" rows="2" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Xarajat, summa, hamyon" placeholder="medicine 150k cash sum">' + esc(cmdT) + '</textarea><div id="co"></div>' +
-    '<button class="big press" data-a="cmdsave" id="cs">Saqlash</button><button class="big sec press" data-a="voice">' + svg('mic') + ' Ovoz yozish</button>');
-  cmdOut(); $('#cmd').focus();
-}
-function cmdOut() {
-  ai = cmdT.trim() ? CMD.parse(cmdT, ctx()).map(norm) : [];
-  $('#cs').classList.toggle('off', !ai.length);
-  $('#co').innerHTML = !cmdT.trim() ? '<div class="wrap">' + EXS.map(function (x) { return '<button class="pill up" style="height:auto;min-height:40px;padding:8px 14px;white-space:normal;text-align:left" data-a="ex" data-v="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div><div class="sm mut" style="margin:12px 4px 0">Nomi, summasi, hamyoni. Bir nechta yozuvni vergul bilan ajrating.</div>'
-    : !ai.length ? '<div class="mut" style="margin:14px 4px 0">Summani ham yozing, masalan 150k yoki 150 ming</div>'
-    : '<div class="card up" style="margin-top:14px;padding:5px 16px">' + ai.map(function (x) {
-      var ex = x.type === 'exchange', no = lack(x), f = final(x);
-      return '<button class="li" data-a="cmdfix">' + disc(ex ? 'Exchange' : x.category || 'Other', 1) + '<div><div class="b">' + esc(ex ? 'Almashtirish' : x.category.trim() || 'Kategoriya?') + '</div><div class="sm ' + (no ? 'red' : 'mut') + '">' + esc(no || (ex ? wn(x.wallet) + ' → ' + wn(x.to) + (f.rate ? ', kurs ' + num(f.rate) : '') : wn(x.wallet) + (x.date !== today() ? ', ' + dname(x.date).toLowerCase() : '') + (x.note ? ', ' + x.note : ''))) + '</div></div><span class="s' + (x.type === 'in' ? ' grn' : '') + '">' + (x.type === 'in' ? '+' : '') + money(x.amount, x.wallet || 'Cash sum') + '</span></button>';
-    }).join('') + '</div><div class="sm mut" style="margin:10px 4px 0">Tuzatish uchun yozuvni bosing</div>';
-}
-function cmdsave() {
-  if (!ai.length) return say('Avval xarajat va summani yozing');
-  if (ai.some(lack)) return review({ entries: ai });
-  var es = ai.map(final); cmdT = ''; put(es);
-}
-function put(es) { close(); es.forEach(push); buzz('ok'); say(es.length > 1 ? es.length + ' ta yozuv saqlandi' : 'Yozildi', es.length > 1 ? undefined : es[0].uid); draw(); }
-function voice() {
-  if (!navigator.mediaDevices || !window.MediaRecorder) { cmd(); return say("Bu telefonda ovoz yozib bo'lmadi, matn bilan yozing"); }
-  navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
-    var ch = [], r = new MediaRecorder(st);
-    r.ondataavailable = function (e) { if (e.data.size) ch.push(e.data); };
-    r.onstop = function () { st.getTracks().forEach(function (t) { t.stop(); }); if (r.cancel) return; reading('Ovozingiz o\'qilyapti…'); toWav(new Blob(ch, { type: r.mimeType })).then(function (b) { return api('voice', { audio: b, mime: 'audio/wav' }); }).then(heard).then(review, aiErr); };
-    open(shHead('Gapiring') + '<div class="mut" style="margin-top:10px">Masalan: «grocery 185 ming cash sum»</div><div class="rec">' + svg('mic') + '</div><button class="big press" data-a="recstop">Tayyor</button><button class="big sec press" style="color:var(--or)" data-a="cmd">Matn bilan yozish</button>');
-    rec = { r: r, st: st, t: setTimeout(function () { stopRec(); }, 60000) }; r.start();   // oyna ochilgandan keyin: open() eski yozuvni bekor qiladi
-  }, function () { cmd(); say('Mikrofonga ruxsat berilmadi, matn bilan yozing'); });
-}
-function stopRec(cancel) { var x = rec; rec = null; if (!x) return; clearTimeout(x.t); x.r.cancel = cancel; if (x.r.state !== 'inactive') x.r.stop(); }
-function heard(j) {
-  var L = j.transcript ? CMD.parse(j.transcript, ctx()) : [], E = j.entries || [];
-  if (!E.length) j.entries = L;
-  else if (L.length === E.length) E.forEach(function (x, i) { var l = L[i]; if ((x.type || 'out') !== l.type) return; ['category', 'wallet', 'to', 'rate'].forEach(function (k) { if (!x[k] && l[k]) x[k] = l[k]; }); if (x.fee == null && l.fee != null) x.fee = l.fee; if (!(+x.amount > 0)) x.amount = l.amount; });
-  return j;
-}
-function reading(t) { open(shHead(t) + '<div class="rec">' + svg('dots') + '</div>'); }
-function aiErr(e) { close(); say(e.message || "O'qib bo'lmadi"); }
-function b64(u8) { var s = '', i; for (i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); }
-function toWav(blob) {
-  var AC = window.AudioContext || window.webkitAudioContext, OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, rate = 16000, ac = new AC();
-  return blob.arrayBuffer().then(function (b) { return new Promise(function (ok, no) { ac.decodeAudioData(b, ok, no); }); }).then(function (a) {
-    var oc = new OC(1, Math.max(1, Math.ceil(a.duration * rate)), rate), s = oc.createBufferSource(); s.buffer = a; s.connect(oc.destination); s.start(); return oc.startRendering();
-  }).then(function (a) {
-    try { ac.close(); } catch (e) {}
-    var d = a.getChannelData(0), v = new DataView(new ArrayBuffer(44 + d.length * 2)), i; function w(o, s) { for (var k = 0; k < s.length; k++) v.setUint8(o + k, s.charCodeAt(k)); }
-    w(0, 'RIFF'); v.setUint32(4, 36 + d.length * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, d.length * 2, true);
-    for (i = 0; i < d.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true);
-    return b64(new Uint8Array(v.buffer));
-  });
-}
-function receipt() {
-  var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*,application/pdf'; i.style.display = 'none'; document.body.appendChild(i);
-  i.onchange = function () {
-    var f = i.files[0]; i.remove(); if (!f) return; reading("Chek o'qilyapti…");
-    var p = f.type === 'application/pdf' ? f.arrayBuffer().then(function (b) { return [b64(new Uint8Array(b)), f.type]; }) : new Promise(function (ok, no) {
-      var im = new Image(), u = URL.createObjectURL(f); im.onerror = function () { no(new Error("Rasmni ochib bo'lmadi")); };
-      im.onload = function () { var k = Math.min(1, 1700 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok([c.toDataURL('image/jpeg', .85).split(',')[1], 'image/jpeg']); }; im.src = u;
-    });
-    p.then(function (x) { return api('receipt', { data: x[0], mime: x[1] }); }).then(review, aiErr);
-  }; i.click();
-}
-function review(j) {
-  ai = (j.entries || []).map(norm); if (!ai.length) { close(); return say('Summa topilmadi, qayta urinib ko\'ring'); }
-  open(shHead("To'g'rimi?") + (j.transcript ? '<div class="mut" style="margin-top:8px">«' + esc(j.transcript) + '»</div>' : '') + '<div id="rv">' + cards() + '</div><button class="big press" data-a="aisave" id="rs">' + rvText() + '</button>');
-}
-function rvText() { return ai.length > 1 ? ai.length + ' ta yozuvni saqlash' : 'Saqlash'; }
-function cards() {
-  return ai.map(function (e, i) {
-    var ex = e.type === 'exchange', names = e.type === 'in' ? D.inCats : D.outCats.map(function (c) { return c.name; }).filter(function (c) { return c !== 'Exchange'; });
-    function at(k) { return ' data-r="' + i + '" data-k="' + k + '"'; }
-    function sel(k, l, o) { return '<label class="f"><span>' + l + '</span><select class="in"' + at(k) + '>' + opt('', 'Tanlang', e[k]) + o + '</select></label>'; }
-    return '<div class="card up" style="margin-top:14px;padding:4px 16px 16px"><label class="f"><span class="row" style="display:flex">' + (e.type === 'in' ? 'Kirim' : ex ? 'Almashtirish' : 'Chiqim') + ', summa' + (ai.length > 1 ? '<button data-a="aidel" data-v="' + i + '" style="color:var(--or);font-weight:600">Olib tashlash</button>' : '') + '</span><input class="in"' + at('amount') + ' inputmode="decimal" value="' + num(e.amount) + '"></label>' +
-      (ex ? '' : sel('category', 'Kategoriya', names.map(function (c) { return opt(c, c.trim(), e.category); }).join(''))) + sel('wallet', ex ? 'Qayerdan' : 'Hamyon', wopts(e.wallet)) +
-      (ex ? sel('to', 'Qayerga', wopts(e.to)) + (usd(e.wallet) !== usd(e.to) ? '<label class="f"><span>Kurs</span><input class="in"' + at('rate') + ' inputmode="decimal" value="' + (e.rate ? num(e.rate) : '') + '"></label>' : '') +
-        (e.wallet === 'Cash dollar' && e.to === 'Card sum' ? '<label class="f"><span>Komissiya, %</span><input class="in"' + at('fee') + ' inputmode="decimal" value="' + num(e.fee || 0) + '"></label>' : '') : '') +
-      '<div class="sm mut" style="margin-top:10px">' + esc(dname(e.date)) + (e.note ? ', ' + esc(e.note) : '') + '</div></div>';
-  }).join('');
-}
-function rvSet(t) { var x = ai[t.dataset.r], k = t.dataset.k; x[k] = /amount|rate|fee/.test(k) ? parse(t.value) : t.value; if (x.type === 'exchange' && /wallet|to/.test(k)) { x.rate = x.wallet && x.to ? rateFor(x.wallet, x.to) : 0; x.fee = null; ai[t.dataset.r] = norm(x); $('#rv').innerHTML = cards(); } }
-function aisave() {
-  if (!ai.length) return close();
-  for (var i = 0; i < ai.length; i++) { var no = lack(ai[i]) || (ai[i].fee > 5 ? 'Komissiyani tekshiring' : ''); if (no) return say(no); }
-  cmdT = ''; put(ai.map(final));
-}
-
 /* ---------- bosishlar ---------- */
 var sure = 0;
 var ACT = {
@@ -993,8 +611,8 @@ var ACT = {
     S.cat = S.cat === v && !sheet ? '' : v; close(); var m = S.type === 'in' ? 'in' : 'out', fx = m === 'out' && D.fixed && D.fixed[v], fw = D.favWallet && D.favWallet[m] && D.favWallet[m][v];
     if (S.cat) { if (fx && !S.expr) { S.expr = String(fx.a).replace('.', ','); if (!S.wallet) S.wallet = fx.w; } else if (!S.wallet && !S.expr && fw) S.wallet = fw; } draw();
   },
-  allcats: allCats, fee: function (v) { S.fee = v === 'x' ? v : +v; draw(); }, dfee: function (v) { S.dfee = +v; draw(); }, from: function (v) { S.lender = v; draw(); }, later: function () { S.later = !S.later; S.expr = ''; if (S.later && !S.lender) S.lender = load('lender', ''); draw(); }, save: save, undo: undo, close: close, voice: voice, cmd: cmd, ex: function (v) { cmdT = v; $('#cmd').value = v; cmdOut(); }, cmdsave: cmdsave, cmdfix: function () { review({ entries: ai }); }, aidel: function (v) { ai.splice(v, 1); $('#rv').innerHTML = cards(); $('#rs').textContent = rvText(); }, receipt: receipt, recstop: function () { stopRec(); },
-  settle: function (v) { settle(D.debts[v]); }, ssave: function (v, b) { ssave(b); }, esave: function (v, b) { esave(b); }, aisave: aisave,
+  allcats: allCats, fee: function (v) { S.fee = v === 'x' ? v : +v; draw(); }, dfee: function (v) { S.dfee = +v; draw(); }, from: function (v) { S.lender = v; draw(); }, later: function () { S.later = !S.later; S.expr = ''; if (S.later && !S.lender) S.lender = load('lender', ''); draw(); }, save: save, undo: undo, close: close,
+  settle: function (v) { settle(D.debts[v]); }, ssave: function (v, b) { ssave(b); }, esave: function (v, b) { esave(b); },
   edel: function (v, b) { if (Date.now() - sure > 4000) { sure = Date.now(); b.textContent = "Rostdan o'chiraymi? Yana bosing"; return; } sure = 0; var r = ed; close(); remove(r); },
   edit: function (v) { sure = 0; editor((H.items || D.recent)[v]); }, more: function () { if (!H.busy) loadHist(true); }, hretry: function () { loadHist(); }, reload: function () { refresh(); if (S.tab === 1) loadStats(); }, retry: function () { Q.forEach(function (x) { delete x.err; }); flush(); }, qdel: function (v) { Q.splice(v, 1); store('queue', Q); refresh(); },
   mgo: function (v) { S.m = v; entered = false; draw(); }, mon: function (v) { S.per = 1; S.m = v; entered = false; draw(); }, per: function (v) { S.per = +v; S.bar = -1; entered = false; draw(); }, bar: function (v) { S.bar = S.bar === +v ? -1 : +v; draw(); },
@@ -1020,14 +638,13 @@ document.addEventListener('click', function (e) {
 var qT = 0;
 document.addEventListener('input', function (e) {
   var t = e.target;
-  if (t.id === 'cmd') { cmdT = t.value; cmdOut(); } else if (t.dataset.r && t.tagName === 'INPUT') rvSet(t);
-  else if (t.id === 'note') S.note = t.value; else if (t.id === 'lender') S.lender = t.value || '+'; else if (t.id === 'exact') { S.exact = t.value; $('#xh').innerHTML = exHint(); }
+  if (t.id === 'note') S.note = t.value; else if (t.id === 'lender') S.lender = t.value || '+'; else if (t.id === 'exact') { S.exact = t.value; $('#xh').innerHTML = exHint(); }
   else if (/^s_/.test(t.id)) sCalc(t.id);
   else if (t.id === 'date' && t.value) { S.date = t.value; draw(); }
   else if (t.id === 'q') { H.q = t.value; clearTimeout(qT); qT = setTimeout(function () { H.items = null; loadHist(); }, 450); }
   else if (t.id === 'cq') { var q = t.value.trim().toLowerCase(); $('#cl').innerHTML = catsFor(S.type).filter(function (c) { return c.toLowerCase().indexOf(q) >= 0; }).map(catBtn).join('') || '<div class="mut" style="grid-column:1/-1">Bunday kategoriya yo\'q</div>'; }
 });
-document.addEventListener('change', function (e) { if (e.target.dataset && e.target.dataset.r && e.target.tagName === 'SELECT') return rvSet(e.target); var f = e.target.dataset && e.target.dataset.f; if (f) { H[f] = e.target.value; H.items = null; draw(); loadHist(); } });
+document.addEventListener('change', function (e) { var f = e.target.dataset && e.target.dataset.f; if (f) { H[f] = e.target.value; H.items = null; draw(); loadHist(); } });
 document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.target.id === 'note' || e.target.id === 'q')) e.target.blur(); if (e.key === 'Escape') close(); });
 window.addEventListener('online', wake);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) wake(); });
