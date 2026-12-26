@@ -90,7 +90,7 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 (function () { 'use strict';   // Hammasi yopiq funksiya ichida: iPhone’dagi Telegram sahifaga oʻzining head, style, css oʻzgaruvchilarini qoʻshadi
 /* Personal budjet: Telegram Mini App ekran qismi. Server: Code.gs (Google Apps Script). */
 var API_URL = 'https://script.google.com/macros/s/AKfycbyDNMFKNOJB5HvsJBB8B-7mjAga8PXLiVil3_vW9uw8761tszuTDC7wjMUZfJnJONRV/exec';          // shu yerga Apps Script → Deploy → Manage deployments dagi …/exec manzilini qoʻying
-var VERSION = '2026-12-26.5';
+var VERSION = '2026-12-26.6';
 
 var TG = window.Telegram && window.Telegram.WebApp;
 var INIT = TG && TG.initData || '';
@@ -163,7 +163,7 @@ if (!DEMO) (function () { try {
   if (load('lender', null) === null && localStorage.getItem('pb-lender-last')) store('lender', localStorage.getItem('pb-lender-last'));
 } catch (e) {} })();
 var S = { tab: 0, type: 'out', expr: '', wallet: '', to: '', cat: '', note: '', date: today(), pad: '', rate: '', fee: null, exact: '', dfee: 0, later: false, lender: '', per: 1, bar: -1, m: '', sync: false, err: '', askNote: false };
-var H = { q: '', month: '', wallet: '', cat: '', items: null, total: 0, busy: false, err: '' };
+var H = { type: '', q: '', month: '', wallet: '', cat: '', items: null, total: 0, busy: false, err: '' };
 var sheet = null, toast = null, toastT = 0, sending = false, entered = false;
 
 /* ---------- server ---------- */
@@ -219,9 +219,9 @@ function take(j) {
   store('init', D);
 }
 function loadHist(more) {
-  var key = H.key = JSON.stringify([H.q, H.month, H.wallet, H.cat]);
+  var key = H.key = JSON.stringify([H.type, H.q, H.month, H.wallet, H.cat]);
   H.busy = true; H.err = ''; if (S.tab === 2) drawHist();
-  api('history', { q: H.q, month: H.month, wallet: H.wallet, cat: H.cat, offset: more && H.items ? H.items.length : 0 }).then(function (j) {
+  api('history', { type: H.type, q: H.q, month: H.month, wallet: H.wallet, cat: H.cat, offset: more && H.items ? H.items.length : 0 }).then(function (j) {
     if (H.key !== key) return;
     H.items = more && H.items ? H.items.concat(j.items) : j.items; H.total = j.total; H.busy = false; if (S.tab === 2) drawHist();
   }, function (e) { if (H.key !== key) return; H.busy = false; H.err = e.message; if (S.tab === 2) drawHist(); });
@@ -449,15 +449,26 @@ function vDash() {
   function line(l, v, g) { return '<div style="margin-top:14px"><div class="row"><span style="font-size:16px">' + l + '</span><span class="s" style="font-size:22px;font-weight:600;letter-spacing:-.03em">' + dol(v) + '</span></div><div class="bar" style="height:12px;border-radius:6px"><div style="border-radius:6px;width:' + Math.max(0, v / mx * 100) + '%;background:linear-gradient(90deg,' + g + ')"></div></div></div>'; }
   var h = '<div class="row" style="margin-top:16px">' + arr(mv(-1), yr ? 'Oldingi yil' : 'Oldingi oy', 'M15 5l-7 7 7 7') + '<span class="b" style="font-size:17px">' + (yr ? y + '-yil' : MON[mi][0].toUpperCase() + MON[mi].slice(1) + ' ' + y) + '</span>' + arr(mv(1), yr ? 'Keyingi yil' : 'Keyingi oy', 'M9 5l7 7-7 7') + '</div>';
   h += '<div class="card up" style="margin-top:12px"><div class="row"><span class="s ' + (dif < 0 ? 'red' : 'grn') + '" style="font-size:42px;font-weight:600;letter-spacing:-.045em;line-height:1.15">' + dol(Math.abs(dif)) + '</span><span class="tag' + (dif < 0 ? ' r' : '') + '">' + (dif < 0 ? 'yetmadi' : 'ortib qoldi') + '</span></div>' + line('Kirdi', inc, '#8CC29B,#3E8F63') + line('Chiqdi', out, '#FFB05C,#F06834') + '</div>';
-  h += '<div class="card up" style="margin-top:16px"><div class="b">Oylar bo\'yicha chiqim</div><div class="chart" id="chart" style="height:132px;margin-top:12px">' + sum.map(function (v, n) {
-    var on = !yr && keys[n] === cur, fut = keys[n] > today().slice(0, 7);
-    return '<button class="tb' + (on ? ' on' : '') + '"' + (fut ? ' disabled' : ' data-a="mon" data-v="' + keys[n] + '"') + ' aria-label="' + esc(MON[n] + ' ' + dol(v)) + '"><span class="tube"><span class="liq" data-h="' + (v > 0 ? Math.max(5, v / max * 100) : 0) + '">' + (v > 0 ? '<svg viewBox="0 0 200 14" preserveAspectRatio="none"><path d="M0 14V7C25 0 50 0 75 7s50 7 75 0 35-7 50-3V14z"/></svg>' : '') + '</span></span></button>';
-  }).join('') + '</div><div class="lb">' + keys.map(function (k, n) { return '<span class="' + (!yr && k === cur ? 'on' : '') + '">' + (n + 1) + '</span>'; }).join('') + '</div></div>';
+  if (!yr) h += vWeeks(cur); else h += '<div class="card up" style="margin-top:16px"><div class="b">Oylar bo\'yicha chiqim</div><div class="chart" id="chart" style="height:132px;margin-top:12px">' + sum.map(function (v, n) {
+    var fut = keys[n] > today().slice(0, 7);
+    return '<button class="tb"' + (fut ? ' disabled' : ' data-a="mon" data-v="' + keys[n] + '"') + ' aria-label="' + esc(MON[n] + ' ' + dol(v)) + '"><span class="tube"><span class="liq" data-h="' + (v > 0 ? Math.max(5, v / max * 100) : 0) + '">' + (v > 0 ? WAVE : '') + '</span></span></button>';
+  }).join('') + '</div><div class="lb">' + keys.map(function (k, n) { return '<span>' + (n + 1) + '</span>'; }).join('') + '</div></div>';
   var top = Object.keys(src).sort(function (a, b) { return src[b] - src[a]; }).slice(0, 5);
   h += '<div class="b hd" style="font-size:17px">Eng ko\'p ketgani</div><div class="card up">' + (top.map(function (c) {
     return '<button class="li" data-a="bycat" data-v="' + esc(c) + '">' + disc(c, 1) + '<div><div class="row"><span class="b">' + esc(c) + '</span><span class="s">' + dol(src[c]) + '</span></div><div class="bar"><div style="width:' + (src[c] / src[top[0]] * 100) + '%"></div></div></div></button>';
   }).join('') || '<div class="mut">Bu davrda chiqim yozilmagan</div>') + '</div>';
   return h;
+}
+var WAVE = '<svg viewBox="0 0 200 14" preserveAspectRatio="none"><path d="M0 14V7C25 0 50 0 75 7s50 7 75 0 35-7 50-3V14z"/></svg>';
+// Tanlangan oyning haftalari: 1–7, 8–14, 15–21, 22–28 va qolgan kunlar. Eng koʻp ketgan hafta toʻqroq
+function vWeeks(k) {
+  var last = new Date(+k.slice(0, 4), +k.slice(5), 0).getDate(), w = [], t = today(), i, max;
+  for (i = 1; i <= last; i += 7) { var e = Math.min(i + 6, last), a = k + '-' + ('0' + i).slice(-2); w.push({ l: i + (e > i ? '–' + e : ''), v: range(day(a), new Date(+k.slice(0, 4), +k.slice(5) - 1, e)).s, fut: a > t }); }
+  max = Math.max.apply(null, w.map(function (x) { return x.v; }));
+  return '<div class="card up" style="margin-top:16px"><div class="b">Haftalar bo\'yicha chiqim</div><div class="lb" style="margin-top:12px">' + w.map(function (x) { return '<span class="' + (x.v && x.v === max ? 'on' : '') + '" style="color:var(--ink);font-weight:600">' + (x.fut ? '' : dol(x.v)) + '</span>'; }).join('') +
+    '</div><div class="chart" id="chart" style="height:132px;margin-top:8px">' + w.map(function (x) {
+      return '<div class="tb' + (x.v && x.v === max ? ' on' : '') + '"' + (x.fut ? ' style="opacity:.5"' : '') + '><span class="tube"><span class="liq" data-h="' + (x.v > 0 ? Math.max(5, x.v / max * 92) : 0) + '">' + (x.v > 0 ? WAVE : '') + '</span></span></div>';
+    }).join('') + '</div><div class="lb">' + w.map(function (x) { return '<span>' + x.l + '</span>'; }).join('') + '</div></div>';
 }
 function vStats() {
   var h = head('Hisobot', '') + seg(['Hafta', 'Oy', 'Yil'], S.per, 'per');
@@ -468,7 +479,7 @@ function vStats() {
     (dif === null || sel ? '' : '<span class="tag' + (dif > 0 ? ' r' : '') + '">' + (dif > 999 ? 'ancha' : Math.abs(dif) + '%') + (dif > 0 ? " ko'proq" : ' kamroq') + '</span>') + '</div>';
   h += '<div class="card up" style="margin-top:14px"><div class="row"><span class="b" style="font-size:14px"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#F06834;margin-right:8px"></span>' + 'Kunlik sarf</span><span class="mut" style="font-size:14px">O\'rtacha ' + dol(p.avg) + '</span></div>' +
     '<div class="chart" id="chart"><div class="avg" style="bottom:' + (p.avg / max * 100) + '%"></div>' + p.bars.map(function (b, i) {
-      return '<button class="tb' + (i === p.on ? ' on' : '') + '" data-a="bar" data-v="' + i + '" aria-label="' + esc(b.t + ' ' + dol(b.v)) + '"><span class="tube"><span class="liq" data-h="' + (b.v > 0 ? Math.max(3, b.v / max * 100) : 0) + '">' + (b.v > 0 ? '<svg viewBox="0 0 200 14" preserveAspectRatio="none"><path d="M0 14V7C25 0 50 0 75 7s50 7 75 0 35-7 50-3V14z"/></svg>' : '') + '</span></span></button>';
+      return '<button class="tb' + (i === p.on ? ' on' : '') + '" data-a="bar" data-v="' + i + '" aria-label="' + esc(b.t + ' ' + dol(b.v)) + '"><span class="tube"><span class="liq" data-h="' + (b.v > 0 ? Math.max(3, b.v / max * 100) : 0) + '">' + (b.v > 0 ? WAVE : '') + '</span></span></button>';
     }).join('') + '</div><div class="lb">' + p.bars.map(function (b, i) { return '<span class="' + (i === p.on ? 'on' : '') + '">' + b.l + '</span>'; }).join('') + '</div></div>';
   var mk = today().slice(0, 7), src = {};
   Object.keys(ST.months).forEach(function (m) { if (m === mk) Object.keys(ST.months[m]).forEach(function (c) { src[c] = (src[c] || 0) + ST.months[m][c]; }); });
@@ -483,13 +494,13 @@ function vStats() {
 function vHist() {
   var ms = [''], t = new Date(), i, m; for (i = 0; i < 24; i++) { m = new Date(t.getFullYear(), t.getMonth() - i, 1); if (m < new Date(2025, 0, 1)) break; ms.push(ymd(m).slice(0, 7)); }
   function sel(id, label, val, opts) { return '<label class="sel pill ' + (val ? 'on' : 'up') + '"><span>' + esc(val ? opts.filter(function (o) { return o[0] === val; }).map(function (o) { return o[1]; })[0] || val : label) + '</span><select data-f="' + id + '" aria-label="' + label + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === val ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>'; }
-  var cats = [['', 'Hamma kategoriya'], ['Exchange', 'Almashtirish']].concat(catsFor('out').concat(catsFor('in')).filter(function (c, k, a) { return a.indexOf(c) === k; }).map(function (c) { return [c, c.trim()]; }));
-  return head('Tarix', '') + '<div class="fld in" style="border-radius:27px"><span class="mut" style="display:grid;margin-right:8px">' + svg('search') + '</span><input id="q" value="' + esc(H.q) + '" placeholder="Kategoriya, izoh yoki summa" enterkeyhint="search" aria-label="Qidiruv"></div>' +
+  var cats = [['', 'Hamma kategoriya']].concat(H.type ? [] : [['Exchange', 'Almashtirish']]).concat((H.type === 'in' ? [] : catsFor('out')).concat(H.type === 'out' ? [] : catsFor('in')).filter(function (c, k, a) { return a.indexOf(c) === k; }).map(function (c) { return [c, c.trim()]; }));
+  return head('Tarix', '') + seg(['Hammasi', 'Kirim', 'Chiqim'], ['', 'in', 'out'].indexOf(H.type), 'htype') + '<div class="fld in" style="border-radius:27px"><span class="mut" style="display:grid;margin-right:8px">' + svg('search') + '</span><input id="q" value="' + esc(H.q) + '" placeholder="Kategoriya, izoh yoki summa" enterkeyhint="search" aria-label="Qidiruv"></div>' +
     '<div class="scroll" style="padding-bottom:16px;margin-bottom:-12px">' + sel('month', 'Oy', H.month, ms.map(function (x) { return [x, x ? MON[+x.slice(5) - 1][0].toUpperCase() + MON[+x.slice(5) - 1].slice(1) + (x.slice(0, 4) === String(t.getFullYear()) ? '' : ' ' + x.slice(0, 4)) : 'Hamma oylar']; })) +
     sel('wallet', 'Hamyon', H.wallet, [['', 'Hamma hamyonlar']].concat(D.wallets.map(function (w) { return [w, wn(w)]; }))) + sel('cat', 'Kategoriya', H.cat, cats) + '</div><div id="hl"></div>';
 }
 function histBody() {
-  var h = '', items = H.items || (!H.q && !H.month && !H.wallet && !H.cat && D.recent) || null, any = H.q || H.month || H.wallet || H.cat;
+  var h = '', items = H.items || (!H.type && !H.q && !H.month && !H.wallet && !H.cat && D.recent) || null, any = H.type || H.q || H.month || H.wallet || H.cat;
   if (Q.length) h += '<div class="warn"><div class="b">' + Q.length + ' ta yozuv hali yuborilmadi</div>' + Q.map(function (x, i) {
     return '<div class="sm" style="margin-top:6px">' + esc((x.e.category || 'Almashtirish').trim()) + ', ' + money(x.e.amount, x.e.wallet) + (x.err ? '<div class="red b">' + esc(x.err) + '</div><button data-a="qdel" data-v="' + i + '">O\'chirish</button>' : '') + '</div>';
   }).join('') + '<button data-a="retry">Hozir yuborish</button></div>';
@@ -498,9 +509,9 @@ function histBody() {
   if (!items.length) return h + '<div class="mut" style="margin-top:40px;text-align:center">Bunday yozuv topilmadi.<br>Boshqa so\'z yoki oy bilan qidirib ko\'ring.</div>';
   if (any && H.items) h += '<div class="mut sm" style="margin:12px 4px 0">' + num(H.total) + ' ta yozuv</div>';
   var g = [], by = {};
-  items.forEach(function (r, i) { if (!by[r.date]) { by[r.date] = { d: r.date, a: [], s: 0 }; g.push(by[r.date]); } by[r.date].a.push(i); if (r.sheet === 'out' && r.cat !== 'Exchange') by[r.date].s += r.usd || 0; });
+  items.forEach(function (r, i) { if (!by[r.date]) { by[r.date] = { d: r.date, a: [], s: 0, i: 0 }; g.push(by[r.date]); } by[r.date].a.push(i); if (r.sheet === 'out' && r.cat !== 'Exchange') by[r.date].s += r.usd || 0; else if (r.sheet === 'in' && r.usd > 0) by[r.date].i += r.usd; });
   h += g.map(function (x) {
-    return '<div class="row hd"><span class="b" style="font-size:17px;letter-spacing:-.02em">' + esc(dname(x.d)) + '</span><span class="mut" style="font-size:14px">' + (x.s ? dol(x.s) : '') + '</span></div><div class="card up" style="padding:5px 16px">' + x.a.map(function (i) {
+    return '<div class="row hd"><span class="b" style="font-size:17px;letter-spacing:-.02em">' + esc(dname(x.d)) + '</span><span class="mut" style="font-size:14px">' + (x.i ? '<span class="grn b">+' + dol(x.i) + '</span>' + (x.s ? '&nbsp;&nbsp;' : '') : '') + (x.s ? '−' + dol(x.s) : '') + '</span></div><div class="card up" style="padding:5px 16px">' + x.a.map(function (i) {
       var r = items[i], ex = r.cat === 'Exchange', sub = ex ? (SN[r.wallet] || r.wallet) + ' → ' + (r.to ? SN[r.to] || r.to : 'hamyon yozilmagan') + (r.rate ? ', kurs ' + num(r.rate) : '') : wn(r.wallet) + (r.note ? ', ' + r.note : '');
       return '<button class="li" data-a="edit" data-v="' + i + '">' + disc(r.cat, 1) + '<div><div class="b">' + esc(ex ? 'Almashtirish' : r.cat.trim()) + '</div><div class="sm mut">' + esc(sub) + '</div></div><span class="s' + (r.sheet === 'in' && r.amount > 0 ? ' grn' : '') + '">' + (r.sheet === 'in' && r.amount > 0 ? '+' : '') + money(r.amount, r.wallet) + '</span></button>';
     }).join('') + '</div>';
@@ -616,7 +627,8 @@ var ACT = {
   edel: function (v, b) { if (Date.now() - sure > 4000) { sure = Date.now(); b.textContent = "Rostdan o'chiraymi? Yana bosing"; return; } sure = 0; var r = ed; close(); remove(r); },
   edit: function (v) { sure = 0; editor((H.items || D.recent)[v]); }, more: function () { if (!H.busy) loadHist(true); }, hretry: function () { loadHist(); }, reload: function () { refresh(); if (S.tab === 1) loadStats(); }, retry: function () { Q.forEach(function (x) { delete x.err; }); flush(); }, qdel: function (v) { Q.splice(v, 1); store('queue', Q); refresh(); },
   mgo: function (v) { S.m = v; entered = false; draw(); }, mon: function (v) { S.per = 1; S.m = v; entered = false; draw(); }, per: function (v) { S.per = +v; S.bar = -1; entered = false; draw(); }, bar: function (v) { S.bar = S.bar === +v ? -1 : +v; draw(); },
-  bycat: function (v) { var full = D.outCats.map(function (c) { return c.name; }).filter(function (c) { return c.trim() === v; })[0] || v; H = { q: '', month: S.per === 2 ? '' : S.per === 1 && S.m || today().slice(0, 7), wallet: '', cat: full, items: null, total: 0, busy: false, err: '' }; ACT.tab(2); }
+  htype: function (v) { var t = ['', 'in', 'out'][v]; if (t === H.type) return; H.type = t; H.cat = ''; H.items = null; draw(); loadHist(); },
+  bycat: function (v) { var full = D.outCats.map(function (c) { return c.name; }).filter(function (c) { return c.trim() === v; })[0] || v; H = { type: 'out', q: '', month: S.per === 2 ? '' : S.per === 1 && S.m || today().slice(0, 7), wallet: '', cat: full, items: null, total: 0, busy: false, err: '' }; ACT.tab(2); }
 };
 // Klaviatura: tashqariga bosilsa yoki ekran surilsa yopiladi (iPhone buni oʻzi qilmaydi)
 function hide() { var f = document.activeElement; if (f && /^(INPUT|TEXTAREA)$/.test(f.tagName)) { f.blur(); return true; } }
@@ -667,7 +679,7 @@ function demoApi(action, b) {
       return { wallets: ['Cash sum', 'Card sum', 'Cash dollar', 'Visa', 'Master card'], outCats: [{ name: 'Exchange' }].concat(X.cats.map(function (c) { return { name: c }; })), inCats: ['Buraq dividend', 'Transfer profit', 'Gold', 'Other'], balances: X.bal, usage: { out: u, in: {} }, favWallet: { out: {}, in: {} }, defaultWallet: { out: 'Cash sum', in: 'Cash dollar' }, exPair: ['Cash dollar', 'Cash sum'], pairRate: {}, lastRate: 12100, recent: sorted().slice(0, 15), quick: { out: {}, in: {} }, fixed: {}, debts: [], lenders: [] }; }
     if (action === 'stats') { var days = {}, months = {}; X.rows.forEach(function (r) { if (r.sheet === 'in' || r.cat === 'Exchange') return; days[r.date] = (days[r.date] || 0) + r.usd; var m = months[r.date.slice(0, 7)] = months[r.date.slice(0, 7)] || {}, c = r.cat.trim(); m[c] = (m[c] || 0) + r.usd; });
       var income = {}; Object.keys(months).forEach(function (m, i) { income[m] = 900 + i * 137 % 700; }); return { days: days, months: months, income: income }; }
-    if (action === 'history') { var l = sorted().filter(function (r) { return (!b.q || (r.cat + ' ' + r.note + ' ' + r.amount).toLowerCase().indexOf(b.q.toLowerCase()) >= 0) && (!b.month || r.date.slice(0, 7) === b.month) && (!b.wallet || r.wallet === b.wallet || r.to === b.wallet) && (!b.cat || r.cat === b.cat); }); return { items: l.slice(b.offset, b.offset + 60), total: l.length }; }
+    if (action === 'history') { var l = sorted().filter(function (r) { return (!b.type || (b.type === r.sheet && r.cat !== 'Exchange')) && (!b.q || (r.cat + ' ' + r.note + ' ' + r.amount).toLowerCase().indexOf(b.q.toLowerCase()) >= 0) && (!b.month || r.date.slice(0, 7) === b.month) && (!b.wallet || r.wallet === b.wallet || r.to === b.wallet) && (!b.cat || r.cat === b.cat); }); return { items: l.slice(b.offset, b.offset + 60), total: l.length }; }
     if (action === 'add') { var e = b.entry, r = { sheet: e.type === 'in' ? 'in' : 'out', row: ++X.n, date: e.date, cat: e.type === 'exchange' ? 'Exchange' : e.category, amount: e.amount, wallet: e.wallet, rate: e.rate || null, note: e.note, to: e.to || '', usd: usd(e.wallet) ? e.amount : e.amount / 12100 }; X.rows.push(r); return { saved: r, balances: X.bal }; }
     if (action === 'delete' || action === 'update') { var i = X.rows.findIndex(function (r) { return r.row === b.ref.row; }), o = X.rows[i]; if (action === 'delete') { X.rows.splice(i, 1); X.bal[o.wallet] += o.sheet === 'in' ? -o.amount : o.amount; return { balances: X.bal }; } Object.assign(o, { amount: b.entry.amount, wallet: b.entry.wallet, date: b.entry.date, note: b.entry.note, cat: b.entry.category || o.cat }); return { saved: o, balances: X.bal }; }
     throw new Error('Namunada bu ishlamaydi, Telegram ichida ishlaydi');
