@@ -70,7 +70,7 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 .warn{background:#FFF0CF;color:#5B4310;border-radius:20px;padding:13px 16px;margin-top:14px}.warn button{color:var(--or);font-weight:600;padding:6px 14px 2px 0}
 .ov{position:fixed;inset:0;z-index:20;background:rgba(60,30,14,.38);display:flex;align-items:flex-end;justify-content:center;animation:fo .18s}@keyframes fo{from{opacity:0}}
 .sheet{width:100%;max-width:460px;max-height:90vh;overflow:auto;background:#FCF1E5;border-radius:30px 30px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));animation:su .26s cubic-bezier(.2,.9,.3,1)}@keyframes su{from{transform:translateY(40%)}}
-.f{display:block;margin-top:14px}.f>span{display:block;font-size:13px;color:var(--mut);margin:0 0 6px 4px}.f input,.f select{width:100%;height:50px;border-radius:18px;padding:0 16px;font-size:16px;-webkit-appearance:none;appearance:none}
+.f{display:block;margin-top:14px}.f>span{display:block;font-size:13px;color:var(--mut);margin:0 0 6px 4px}.ph2{font-size:14px;font-weight:600;margin:8px 4px 0;min-height:20px}.f input.bad{outline:2px solid var(--red);outline-offset:-2px}.f input,.f select{width:100%;height:50px;border-radius:18px;padding:0 16px;font-size:16px;-webkit-appearance:none;appearance:none}
 .wrap{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.sync{width:8px;height:8px;border-radius:50%;background:#F06834;display:inline-block;margin-left:8px;vertical-align:4px;animation:pu 1s infinite alternate}@keyframes pu{to{opacity:.2}}
 @media(max-height:790px){.typing nav,.typing .fade{display:none}.typing #app{padding-bottom:20px}.typing .pad button{height:clamp(46px,8vh,64px)}.typing .pad .ok{height:auto}}
 ::-webkit-scrollbar{width:0;height:0}
@@ -90,7 +90,7 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 (function () { 'use strict';   // Hammasi yopiq funksiya ichida: iPhone’dagi Telegram sahifaga oʻzining head, style, css oʻzgaruvchilarini qoʻshadi
 /* Personal budjet: Telegram Mini App ekran qismi. Server: Code.gs (Google Apps Script). */
 var API_URL = 'https://script.google.com/macros/s/AKfycbyDNMFKNOJB5HvsJBB8B-7mjAga8PXLiVil3_vW9uw8761tszuTDC7wjMUZfJnJONRV/exec';          // shu yerga Apps Script → Deploy → Manage deployments dagi …/exec manzilini qoʻying
-var VERSION = '2026-12-26.6';
+var VERSION = '2026-12-29.1';
 
 var TG = window.Telegram && window.Telegram.WebApp;
 var INIT = TG && TG.initData || '';
@@ -266,6 +266,15 @@ function say(text, u) {
 
 /* ---------- summa ---------- */
 function sum(x) { return Math.round(String(x).split('+').reduce(function (s, p) { return s + parse(p); }, 0) * 100) / 100; }
+// Yozilgan summaga plus bilan qoʻshish: jadvalga "=100000+50000" boʻlib tushadi
+function plusSum(base, extra) {
+  var ok = /^\d+([.,]\d+)?$/, b = String(base || '').replace(/\s/g, ''), x = String(extra || '').replace(/\s/g, ''), ps = x ? x.split('+') : [];
+  if (!ok.test(b) || !(parse(b) > 0)) return { err: "Summani to'g'ri yozing" };
+  if (ps.some(function (p) { return !ok.test(p) || !(parse(p) > 0); })) return { err: "Qo'shiladigan summani raqam bilan yozing" };
+  var all = [b].concat(ps).map(parse), out = { amount: Math.round(all.reduce(function (s, n) { return s + n; }, 0) * 100) / 100 };
+  if (ps.length) out.expr = all.join('+');
+  return out;
+}
 function pretty(x) { return String(x).split('+').map(function (p) { var a = p.split(','); return a[0].replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + (a.length > 1 ? ',' + a[1] : ''); }).join(' + '); }
 function key(k) {
   var f = S.pad === 'rate' ? 'rate' : 'expr', v = S[f], last = v.split('+').pop();
@@ -573,6 +582,7 @@ function editor(r) {
   if (isDebt) return open(shHead('Ochiq qarz') + '<div class="mut" style="margin-top:12px">' + esc(r.note) + '</div><button class="big sec press" data-a="edel">O\'chirish</button>');
   if (!(r.amount > 0)) return open(shHead(r.cat.trim()) + '<div class="mut" style="margin-top:12px">Minusli yozuvni faqat jadvalda o\'zgartirish mumkin.</div><button class="big sec press" data-a="edel">O\'chirish</button>');
   open(shHead(ex ? 'Almashtirish' : 'Yozuvni tahrirlash') + '<label class="f"><span>Summa</span><input class="in" id="e_a" inputmode="decimal" value="' + num(r.amount) + '"></label>' +
+    (ex ? '' : '<label class="f"><span>+ Yana qo\'shish</span><input class="in" id="e_p" inputmode="decimal" autocomplete="off" placeholder="Masalan, 50 000" aria-describedby="e_h"></label><div class="ph2" id="e_h" role="status"></div>') +
     (ex ? '<label class="f"><span>Qayerdan</span><select class="in" id="e_w">' + wopts(r.wallet) + '</select></label><label class="f"><span>Qayerga</span><select class="in" id="e_t">' + (r.to ? '' : opt('', 'Tanlang', '')) + wopts(r.to) + '</select></label><label class="f"><span>Kurs</span><input class="in" id="e_r" inputmode="decimal" value="' + (r.rate ? num(r.rate) : '') + '"></label>'
       : '<label class="f"><span>Kategoriya</span><select class="in" id="e_c">' + names.map(function (c) { return opt(c, c.trim(), r.cat); }).join('') + '</select></label><label class="f"><span>Hamyon</span><select class="in" id="e_w">' + wopts(r.wallet) + '</select></label>') +
     '<label class="f"><span>Sana</span><input class="in" type="date" id="e_d" value="' + esc(r.date) + '"></label><label class="f"><span>Izoh</span><input class="in" id="e_n" maxlength="300" value="' + esc(r.note) + '"></label>' +
@@ -581,9 +591,17 @@ function editor(r) {
 function refOf(r) { return { sheet: r.sheet, row: r.row, cat: r.cat, amount: r.amount, date: r.date }; }
 function busy(b, t) { b.disabled = true; b.dataset.t = b.textContent; b.textContent = t; b.classList.add('off'); }
 function free(b) { b.disabled = false; b.textContent = b.dataset.t; b.classList.remove('off'); }
+function eHint() {
+  var p = $('#e_p'), h = $('#e_h'); if (!p) return;
+  var v = p.value.trim() ? plusSum($('#e_a').value, p.value) : {};
+  p.classList.toggle('bad', !!v.err); p.setAttribute('aria-invalid', !!v.err); h.classList.toggle('red', !!v.err);
+  h.textContent = v.err || (v.expr ? v.expr.split('+').map(function (n) { return num(+n); }).join(' + ') + ' = ' + money(v.amount, $('#e_w').value) : '');
+}
 function esave(btn) {
   var r = ed, ex = r.cat === 'Exchange', e = { type: ex ? 'exchange' : r.sheet === 'in' ? 'in' : 'out', amount: parse($('#e_a').value), wallet: $('#e_w').value, date: $('#e_d').value, note: $('#e_n').value };
-  if (ex) { e.to = $('#e_t').value; e.rate = parse($('#e_r').value); } else { e.category = $('#e_c').value; if (r.sheet === 'in' && r.rate) e.rate = r.rate; }
+  if (ex) { e.to = $('#e_t').value; e.rate = parse($('#e_r').value); } else { e.category = $('#e_c').value; if (r.sheet === 'in' && r.rate) e.rate = r.rate;
+    var ps = plusSum($('#e_a').value, $('#e_p').value); if (ps.err) { eHint(); buzz('error'); return say(ps.err); }
+    e.amount = ps.amount; if (ps.expr) e.expr = ps.expr; }
   busy(btn, 'Saqlanyapti…');
   api('update', { ref: refOf(r), entry: e }).then(function (j) { take(j); if (D.recent) D.recent = D.recent.map(function (x) { return x.sheet === r.sheet && x.row === r.row ? j.saved : x; }); close(); H.items = null; loadHist(); say("O'zgartirildi"); draw(); }, function (x) { free(btn); say(x.message); });
 }
@@ -652,6 +670,7 @@ document.addEventListener('input', function (e) {
   var t = e.target;
   if (t.id === 'note') S.note = t.value; else if (t.id === 'lender') S.lender = t.value || '+'; else if (t.id === 'exact') { S.exact = t.value; $('#xh').innerHTML = exHint(); }
   else if (/^s_/.test(t.id)) sCalc(t.id);
+  else if (/^e_[apw]$/.test(t.id)) eHint();
   else if (t.id === 'date' && t.value) { S.date = t.value; draw(); }
   else if (t.id === 'q') { H.q = t.value; clearTimeout(qT); qT = setTimeout(function () { H.items = null; loadHist(); }, 450); }
   else if (t.id === 'cq') { var q = t.value.trim().toLowerCase(); $('#cl').innerHTML = catsFor(S.type).filter(function (c) { return c.toLowerCase().indexOf(q) >= 0; }).map(catBtn).join('') || '<div class="mut" style="grid-column:1/-1">Bunday kategoriya yo\'q</div>'; }
