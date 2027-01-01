@@ -94,6 +94,8 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 .cal .okb{width:48px;height:48px;color:#fff;background:linear-gradient(var(--b1),var(--b2));box-shadow:4px 5px 12px rgba(190,90,40,.42),-3px -3px 9px var(--hi)}.cal .okb .i{stroke-width:2.6}
 @media(max-height:620px){.cbig{min-height:56px;margin:5px 4px}.cbig .n{font-size:46px}}
 .dbtn{display:flex;align-items:center;justify-content:space-between;width:100%;height:50px;border-radius:18px;padding:0 14px 0 16px;font-size:16px;text-align:left}.dbtn .i{color:var(--mut)}
+.bdg{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;padding:0 5px;background:#D6522A;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.disc.ok{background:#DEE8CE;color:#3F6A1E}.or{color:var(--or)}.two{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:18px}.two .pill{height:48px;border-radius:24px;font-weight:600}
 </style>
 </head>
 <body>
@@ -105,7 +107,7 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 (function () { 'use strict';   // Hammasi yopiq funksiya ichida: iPhone’dagi Telegram sahifaga oʻzining head, style, css oʻzgaruvchilarini qoʻshadi
 /* Personal budjet: Telegram Mini App ekran qismi. Server: Code.gs (Google Apps Script). */
 var API_URL = 'https://script.google.com/macros/s/AKfycbyDNMFKNOJB5HvsJBB8B-7mjAga8PXLiVil3_vW9uw8761tszuTDC7wjMUZfJnJONRV/exec';          // shu yerga Apps Script → Deploy → Manage deployments dagi …/exec manzilini qoʻying
-var VERSION = '2027-01-01.2';
+var VERSION = '2027-01-01.3';
 
 var TG = window.Telegram && window.Telegram.WebApp;
 var INIT = TG && TG.initData || '';
@@ -149,7 +151,7 @@ function buzz(t) { try { t === 'ok' || t === 'error' ? TG.HapticFeedback.notific
 var IC = {
   pen: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>', bars: '<path d="M6 20v-6M12 20V5M18 20V10" stroke-width="3.6"/>', list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1"/>',
   cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="3.5"/><path d="M4 10.5h16M8.5 3.500v4M15.5 3.500v4"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
-  
+  bill: '<path d="M6 3.500h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9.500 8.500h5M9.500 12.500h5"/>', ok: '<path d="M5.500 12.500l4.500 4.500 8.500-10"/>',
   del: '<path d="M8.5 5.500H20v13H8.500L3 12zM11.5 9.500l5 5M16.5 9.500l-5 5"/>', dots: '<path d="M6 12h.1M12 12h.1M18 12h.1" stroke-width="3"/>', swap: '<path d="M4 9h15l-4-4M20 15H5l4 4"/>',
   cart: '<path d="M3 4h2l2.4 11h10l2-8H6.2"/><path d="M9 19h.1M16.5 19h.1" stroke-width="3"/>', person: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/>',
   heart: '<path d="M12 20S4 15 4 9.300C4 5 9.8 4 12 8c2.2-4 8-3 8 1.300C20 15 12 20 12 20z"/>', plus: '<path d="M9.5 4h5v5.500H20v5h-5.500V20h-5v-5.500H4v-5h5.500z"/>', pill: '<rect x="3" y="8.5" width="18" height="7" rx="3.5"/><path d="M12 8.500v7"/>',
@@ -211,7 +213,7 @@ function net() { var e = new Error("Internet sekin yoki uzilgan, jadvaldan javob
 function refresh() {
   S.sync = true; S.slow = false; S.err = ''; draw();
   return api('init').then(function (j) {
-    D = j; store('init', j); S.sync = false; draw(); flush(); fresh();
+    D = j; store('init', j); S.sync = false; draw(); flush(); fresh(); payLink();
   }, function (e) { S.sync = false; S.err = e.message; draw(); });
 }
 // Telefon eski sahifani 10 daqiqacha eslab qoladi: yangisi chiqqan boʻlsa va hech narsa yozilmayotgan boʻlsa, bir marta yangilanadi
@@ -254,7 +256,7 @@ function flush() {
     sending = false; Q = Q.filter(function (x) { return x !== it; }); store('queue', Q); take(j);
     if (it.undo) return remove(j.saved, true);
     if (toast && toast.uid === it.e.uid) toast.ref = j.saved;
-    var v = j.saved; if (D && D.recent) D.recent.unshift(v);
+    var v = j.saved; if (D && D.recent) D.recent.unshift(v); payRow(v);
     if (D && v.som) { v.owed = Math.round(v.som * (1 + (v.fee || 0) / 100) * 100) / 100; D.debts = (D.debts || []).concat([v]); }
     store('init', D);
     H.items = null; H.key = ''; if (S.tab === 2) loadHist(); if (S.tab === 1) loadStats();
@@ -270,6 +272,7 @@ function flush() {
 function remove(ref, quiet) {
   return api('delete', { ref: { sheet: ref.sheet, row: ref.row, cat: ref.cat, amount: ref.amount, date: ref.date } }).then(function (j) {
     take(j); if (D && D.recent) D.recent = D.recent.filter(function (r) { return !(r.sheet === ref.sheet && r.row === ref.row); });
+    if (D && D.pays && ref.sheet === 'out') D.pays.rows = D.pays.rows.filter(function (x) { return x.row !== ref.row; });
     if (D && D.debts && ref.sheet === 'out') D.debts = D.debts.filter(function (d) { return d.row !== ref.row; });
     store('init', D); H.items = null; H.key = ''; if (S.tab === 2) loadHist(); if (S.tab === 1) loadStats();
     say(quiet ? 'Bekor qilindi' : "Yozuv o'chirildi"); draw();
@@ -331,7 +334,7 @@ function quicks() {
 }
 function vWrite() {
   var t = ['out', 'in', 'exchange'].indexOf(S.type), ex = S.type === 'exchange', h = '';
-  h += head(S.pad ? (S.pad === 'rate' ? 'Kurs' : 'Summa') : hello(), '<button class="round up press" data-a="cal" data-v="" aria-label="Sana: ' + esc(dname(S.date)) + '">' + svg('cal') + '</button>');
+  h += head(S.pad ? (S.pad === 'rate' ? 'Kurs' : 'Summa') : hello(), '<div class="row" style="gap:12px;flex:none">' + (S.pad ? '' : payBtn()) + '<button class="round up press" data-a="cal" data-v="" aria-label="Sana: ' + esc(dname(S.date)) + '">' + svg('cal') + '</button></div>');
   h += seg(['Chiqim', 'Kirim', 'Almashtirish'], t, 'type');
   h += amountBox() + walletRow(cur(), 'wallet');
   if (S.pad) {
@@ -627,7 +630,7 @@ function esave(btn) {
     var ps = plusSum($('#e_a').value, $('#e_p').value); if (ps.err) { eHint(); buzz('error'); return say(ps.err); }
     e.amount = ps.amount; if (ps.expr) e.expr = ps.expr; }
   busy(btn, 'Saqlanyapti…');
-  api('update', { ref: refOf(r), entry: e }).then(function (j) { take(j); if (D.recent) D.recent = D.recent.map(function (x) { return x.sheet === r.sheet && x.row === r.row ? j.saved : x; }); close(); H.items = null; loadHist(); say("O'zgartirildi"); draw(); }, function (x) { free(btn); say(x.message); });
+  api('update', { ref: refOf(r), entry: e }).then(function (j) { take(j); if (D.recent) D.recent = D.recent.map(function (x) { return x.sheet === r.sheet && x.row === r.row ? j.saved : x; }); payRow(j.saved); store('init', D); close(); H.items = null; loadHist(); say("O'zgartirildi"); draw(); }, function (x) { free(btn); say(x.message); });
 }
 var se = null;
 function settle(d) {
@@ -651,6 +654,110 @@ function ssave(btn) {
   var ch = v.x && to !== '-' ? v.x : 0; busy(btn, 'Saqlanyapti…');
   api('settle', { ref: refOf(se), given: v.g, rate: v.r, fee: v.f, change: ch, changeTo: ch ? to : '' }).then(function (j) { take(j); if (D.recent) { D.recent = D.recent.map(function (x) { return x.sheet === 'out' && x.row === se.row ? j.saved : x; }); if (j.extra) D.recent.unshift(j.extra); } close(); H.items = null; say('Qarz yopildi'); draw(); }, function (x) { free(btn); say(x.message); });
 }
+
+/* ---------- doimiy toʻlovlar ----------
+   Har oy takrorlanadigan toʻlovlar roʻyxati. «Toʻlandi» belgisi jadvaldagi haqiqiy yozuvdan olinadi, qoʻlda belgilanmaydi.
+   D.pays = { list: [{ id, cat, a, wallet, day, note, skip }], rows: [shu kategoriyalardagi oxirgi yozuvlar] } */
+function payState(it, rows, ym, rate, isUsd, list) {
+  // Davr: toʻlov kunidan 7 kun oldin boshlanadi va keyingi oynikidan 7 kun oldin tugaydi (1-sanadagi toʻlov 28-da berilsa ham shu oyniki)
+  function due(y, m) { return new Date(Date.UTC(y, m, Math.min(it.day, new Date(Date.UTC(y, m + 1, 0)).getUTCDate()))); }
+  function key(t, n) { return new Date(t.getTime() + n * 864e5).toISOString().slice(0, 10); }
+  function low(x) { return String(x == null ? '' : x).toLowerCase().replace(/[ʻʼ‘’`']/g, "'").trim(); }
+  var y = +ym.slice(0, 4), m = +ym.slice(5) - 1, d = due(y, m), from = key(d, -7), to = key(due(y, m + 1), -7), want = low(it.note), sum = 0, last = '';
+  // Bitta kategoriyada bir nechta toʻlov boʻlsa (masalan, ikkita telefon), yozuv summasi eng yaqin bittasiga tegishli, farqi 10% gacha
+  var sib = (list || [it]).filter(function (x) { return x.cat === it.cat; }), mine = sib.filter(function (x) { return low(x.note) === want; }), near = mine.length > 1, twin = 0;
+  function val(r, x) { return isUsd(r.wallet) === isUsd(x.wallet) ? r.amount : !(rate > 0) ? 0 : isUsd(x.wallet) ? r.amount / rate : r.amount * rate; }
+  function far(r, x) { return Math.abs(val(r, x) / x.a - 1); }
+  rows.slice().sort(function (p, q) { return p.date < q.date ? -1 : p.date > q.date ? 1 : 0; }).forEach(function (r) {
+    var a = r.amount, note = low(r.note);
+    if (r.cat !== it.cat || !(a > 0) || r.date < from || r.date >= to || (want && note.indexOf(want) < 0)) return;
+    if (!want && sib.some(function (x) { return low(x.note) && note.indexOf(low(x.note)) >= 0; })) return;   // izohli toʻlovniki
+    if (near) {
+      var d = far(r, it), same = mine.filter(function (x) { return far(r, x) === d; });
+      if (d > 0.1 || mine.some(function (x) { return far(r, x) < d; })) return;
+      if (twin++ % same.length !== same.map(function (x) { return x.id; }).indexOf(it.id)) return;            // summasi bir xil ikki toʻlov: birinchi yozuv birinchisiniki
+      sum += a; last = r.date; return;
+    }
+    if (isUsd(r.wallet) !== isUsd(it.wallet)) {               // boshqa valyutada toʻlangan: faqat toʻliq summaga yaqin boʻlsa hisoblanadi
+      a = rate > 0 ? (isUsd(it.wallet) ? a / rate : a * rate) : 0;
+      if (a < it.a * 0.9 || a > it.a * 1.1) return;
+    } else if (a < it.a * 0.1) return;                        // shu kategoriyadagi mayda yozuv (masalan, maktabdagi kitob puli) toʻlov emas
+    sum += a; if (r.date > last) last = r.date;
+  });
+  var done = near ? !!last : sum >= it.a * 0.9;
+  return { due: key(d, 0), last: last, sum: Math.round(sum * 100) / 100, left: done ? 0 : Math.round((it.a - sum) * 100) / 100, done: done, skip: it.skip === ym };
+}
+function payAll() {
+  var p = D.pays, ym = today().slice(0, 7), rows = p.rows.concat(Q.filter(function (x) { return !x.err && x.e.type === 'out'; }).map(function (x) { return { cat: x.e.category, amount: x.e.amount, wallet: x.e.wallet, date: x.e.date, note: x.e.note }; }));
+  return p.list.map(function (it) { return { it: it, st: payState(it, rows, ym, D.lastRate, usd, p.list) }; }).sort(function (a, b) { return a.st.due < b.st.due ? -1 : a.st.due > b.st.due ? 1 : 0; });
+}
+function payOpenOnes() { return payAll().filter(function (x) { return !x.st.done && !x.st.skip; }); }
+function payBtn() {
+  if (!D.pays) return '';   // server hali eski boʻlsa, tugma koʻrinmaydi
+  var n = payOpenOnes().filter(function (x) { return x.st.due <= today(); }).length;
+  return '<button class="round up press" data-a="pays" aria-label="Doimiy to\'lovlar' + (n ? ', vaqti kelgani: ' + n + ' ta' : '') + '">' + svg('bill') + (n ? '<span class="bdg">' + n + '</span>' : '') + '</button>';
+}
+function payRow(v) {
+  if (!D || !D.pays || !v || v.sheet !== 'out') return;
+  D.pays.rows = D.pays.rows.filter(function (x) { return x.row !== v.row; }).concat([v]);
+}
+function payName(it) { return it.name || it.cat.trim() + (it.note ? ', ' + it.note : ''); }
+function dm(s) { var d = day(s); return d.getDate() + '-' + MON[d.getMonth()]; }
+function paySub(x) {
+  var st = x.st, t = today();
+  if (st.skip) return 'Shu oy kerak emas';
+  if (st.done) return dm(st.last) + 'da to\'landi';
+  if (st.sum > 0) return '<span class="or b">Yana ' + money(st.left, x.it.wallet) + ' qoldi</span>';
+  return st.due === t ? '<span class="or b">Bugun</span>' : st.due < t ? '<span class="or b">' + dm(st.due) + ', hali yozilmagan</span>' : dm(st.due);
+}
+function payLi(x, mode) {
+  var end = x.st.done || x.st.skip;
+  return '<button class="li" data-a="' + (mode || end ? 'pedit' : 'pgo') + '" data-v="' + esc(x.it.id) + '">' + (x.st.done && !mode ? '<span class="disc l ok">' + svg('ok') + '</span>' : disc(x.it.cat, 1)) +
+    '<div><div class="b">' + esc(payName(x.it)) + '</div><div class="sm mut">' + (mode ? 'Har oy ' + x.it.day + '-kuni' : paySub(x)) + '</div></div><span class="s' + (end && !mode ? ' mut' : '') + '">' + money(x.it.a, x.it.wallet) + '</span>' + (mode ? '<span class="mut" style="display:grid">' + svg('pen') + '</span>' : '') + '</button>';
+}
+function payOpen(mode) {
+  var all = payAll(), act = all.filter(function (x) { return !x.st.skip; }), un = all.filter(function (x) { return !x.st.done && !x.st.skip; }), rest = all.filter(function (x) { return x.st.done || x.st.skip; }), ok = act.length - un.length, h = shHead('Doimiy to\'lovlar');
+  function box(a) { return '<div class="card up" style="padding:5px 16px">' + a.map(function (x) { return payLi(x, mode); }).join('') + '</div>'; }
+  if (!all.length) h += '<div class="mut" style="margin:14px 2px 0">Har oy takrorlanadigan to\'lovlarni bir marta qo\'shing. Qaysi biri to\'langani shu yerda ko\'rinadi, kuni kelsa bot eslatadi.</div>';
+  else if (mode) h += '<div class="mut" style="margin:4px 2px 14px">Qaysi birini o\'zgartirasiz?</div>' + box(all);
+  else {
+    h += '<div class="mut" style="margin:4px 2px 0">' + cap(MON[new Date().getMonth()]) + ': ' + (un.length ? act.length + ' tadan ' + ok + ' tasi to\'landi' : 'hammasi to\'landi') + '</div><div class="bar" style="margin:10px 2px 16px"><div style="width:' + (act.length ? ok / act.length * 100 : 0) + '%"></div></div>';
+    if (un.length) h += box(un);
+    if (rest.length) h += '<div class="b hd" style="font-size:17px">To\'langan</div>' + box(rest);
+  }
+  h += '<div class="two"><button class="pill up press" data-a="pedit" data-v="">+ Qo\'shish</button>' + (all.length ? '<button class="pill up press" data-a="' + (mode ? 'pays' : 'pmode') + '">' + (mode ? 'Orqaga' : 'O\'zgartirish') + '</button>' : '') + '</div>';
+  open(h);
+}
+// Toʻlanmaganini bosish: oddiy yozish oynasi summa, hamyon va izoh bilan tayyor ochiladi
+function payGo(id) {
+  var x = payAll().filter(function (p) { return p.it.id === id; })[0]; if (!x) return;
+  S.tab = 0; S.type = 'out'; S.cat = x.it.cat; S.wallet = x.it.wallet; S.expr = String(x.st.left).replace('.', ','); S.note = x.it.note || ''; S.date = today();
+  S.pad = ''; S.to = ''; S.rate = ''; S.fee = null; S.later = false; S.askNote = false; close(); draw(); scrollTo(0, 0);
+}
+var pe = null;
+function payEdit(id) {
+  sure = 0; pe = D.pays.list.filter(function (x) { return x.id === id; })[0] || null;
+  var it = pe || { cat: '', a: 0, wallet: D.defaultWallet && D.defaultWallet.out || D.wallets[0], day: new Date().getDate(), note: '' }, names = catsFor('out'), i, ds = '', skip = it.skip === today().slice(0, 7);
+  if (it.cat && names.indexOf(it.cat) < 0) names = [it.cat].concat(names);
+  for (i = 1; i <= 31; i++) ds += opt(i, i + '-kuni', it.day);
+  open(shHead(pe ? payName(it) : 'Yangi doimiy to\'lov') + '<label class="f"><span>Kategoriya</span><select class="in" id="p_c">' + (it.cat ? '' : opt('', 'Tanlang', '')) + names.map(function (c) { return opt(c, c.trim(), it.cat); }).join('') + '</select></label>' +
+    '<label class="f"><span>Nomi, shart emas</span><input class="in" id="p_m" maxlength="40" autocomplete="off" value="' + esc(it.name || '') + '"></label><label class="f"><span>Summa</span><input class="in" id="p_a" inputmode="decimal" autocomplete="off" value="' + (it.a ? num(it.a) : '') + '"></label><label class="f"><span>Hamyon</span><select class="in" id="p_w">' + wopts(it.wallet) + '</select></label>' +
+    '<label class="f"><span>Har oyning qaysi kuni</span><select class="in" id="p_d">' + ds + '</select></label><label class="f"><span>Izoh, shart emas</span><input class="in" id="p_n" maxlength="60" autocomplete="off" value="' + esc(it.note) + '"></label>' +
+    '<div class="sm mut" style="margin:8px 4px 0">Izoh yozilsa, shu izohli yozuvgina to\'lov deb hisoblanadi.</div><button class="big press" data-a="psave">Saqlash</button>' +
+    (pe ? '<div class="two" style="margin-top:14px"><button class="pill up press" data-a="pskip">' + (skip ? 'Shu oy kerak' : 'Shu oy kerak emas') + '</button><button class="pill up press red" data-a="pdel">O\'chirish</button></div>' : ''));
+}
+function paySend(btn, body, text, then) {
+  busy(btn, 'Saqlanyapti…');
+  api('pays', body).then(function (j) { D.pays = j.pays; store('init', D); draw(); payOpen(then); say(text); }, function (x) { free(btn); say(x.message); });
+}
+function paySave(btn) {
+  var it = { id: pe ? pe.id : '', cat: $('#p_c').value, a: parse($('#p_a').value), wallet: $('#p_w').value, day: +$('#p_d').value, note: $('#p_n').value.trim(), name: $('#p_m').value.trim() };
+  if (!it.cat) return say('Kategoriyani tanlang'); if (!(it.a > 0)) return say('Summani yozing');
+  paySend(btn, { op: 'save', item: it }, pe ? 'O\'zgartirildi' : 'Qo\'shildi');
+}
+// Botdagi eslatma tugmasi sahifani ?p=1 bilan ochadi: roʻyxat darrov chiqadi
+var payLinked = false;
+function payLink() { if (payLinked || !/[?&]p=1\b/.test(location.search)) return; payLinked = true; if (D.pays && !sheet && !cal && !S.expr) payOpen(); }
 
 /* ---------- kalendar ----------
    Telefonning kulrang kalendari oʻrniga. Kun bosilishi bilan sana tanlanadi, ✓ yoki tashqariga bosish yopadi.
@@ -726,6 +833,9 @@ var ACT = {
   settle: function (v) { settle(D.debts[v]); }, ssave: function (v, b) { ssave(b); }, esave: function (v, b) { esave(b); },
   edel: function (v, b) { if (Date.now() - sure > 4000) { sure = Date.now(); b.textContent = "Rostdan o'chiraymi? Yana bosing"; return; } sure = 0; var r = ed; close(); remove(r); },
   edit: function (v) { sure = 0; editor((H.items || D.recent)[v]); }, more: function () { if (!H.busy) loadHist(true); }, hretry: function () { loadHist(); }, reload: function () { refresh(); if (S.tab === 1) loadStats(); }, retry: function () { Q.forEach(function (x) { delete x.err; }); flush(); }, qdel: function (v) { Q.splice(v, 1); store('queue', Q); refresh(); },
+  pays: function () { payOpen(); }, pmode: function () { payOpen(true); }, pgo: payGo, pedit: payEdit, psave: function (v, b) { paySave(b); },
+  pskip: function (v, b) { var ym = today().slice(0, 7), on = pe.skip === ym; paySend(b, { op: 'skip', id: pe.id, ym: on ? '' : ym }, on ? 'Ro\'yxatga qaytdi' : 'Shu oy eslatilmaydi'); },
+  pdel: function (v, b) { if (Date.now() - sure > 4000) { sure = Date.now(); b.textContent = 'Yana bosing'; return; } sure = 0; paySend(b, { op: 'remove', id: pe.id }, 'Ro\'yxatdan o\'chirildi'); },
   cal: calOpen, cok: calClose, cday: calSet, cnow: function () { calSet(today()); }, cnav: function (v) { if (calCan(+v)) { C.v = calStep(+v); calDraw(); } },
   cview: function (v) { var w = +v === 0; if (w === C.week) return; var see = C.d && C.d.slice(0, 7) === ymd(C.v).slice(0, 7); C.week = w; store('calw', w ? 1 : 0); if (see) C.v = day(C.d); calDraw(); },
   mgo: function (v) { S.m = v; entered = false; draw(); }, mon: function (v) { S.per = 1; S.m = v; entered = false; draw(); }, per: function (v) { S.per = +v; S.bar = -1; entered = false; draw(); }, bar: function (v) { S.bar = S.bar === +v ? -1 : +v; draw(); },
@@ -786,6 +896,11 @@ window.addEventListener('online', wake);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) wake(); });
 function wake() { if (!D && !S.sync) refresh(); else flush(); }
 
+function demoPays(X) {
+  var t = new Date().getDate();
+  if (!X.pays) X.pays = [['School', 2500000, 'Cash sum', 2], ['Home cleaning', 400000, 'Cash sum', Math.max(1, t - 1)], ['Mobile payment ', 60000, 'Card sum', t], ['Electricity', 300000, 'Card sum', Math.min(28, t + 6)]].map(function (p, i) { return { id: 'd' + i, cat: p[0], a: p[1], wallet: p[2], day: p[3], note: '' }; });
+  return { list: X.pays, rows: X.rows.filter(function (r) { return r.sheet === 'out'; }).slice(-200) };
+}
 /* Namuna rejimi: Telegramdan tashqarida ochilganda koʻrinadigan oʻylab topilgan raqamlar */
 function demoApi(action, b) {
   var X = demoApi.x;
@@ -800,7 +915,8 @@ function demoApi(action, b) {
   function sorted() { return X.rows.slice().sort(function (p, q) { return p.date < q.date ? 1 : p.date > q.date ? -1 : q.row - p.row; }); }
   function run() {
     if (action === 'init') { var u = {}; X.rows.forEach(function (r) { if (r.cat !== 'Exchange') u[r.cat] = (u[r.cat] || 0) + 1; }); X.cats.forEach(function (c, i) { u[c] = 100 - i; });
-      return { wallets: ['Cash sum', 'Card sum', 'Cash dollar', 'Visa', 'Master card'], outCats: [{ name: 'Exchange' }].concat(X.cats.map(function (c) { return { name: c }; })), inCats: ['Buraq dividend', 'Transfer profit', 'Gold', 'Other'], balances: X.bal, usage: { out: u, in: {} }, favWallet: { out: {}, in: {} }, defaultWallet: { out: 'Cash sum', in: 'Cash dollar' }, exPair: ['Cash dollar', 'Cash sum'], pairRate: {}, lastRate: 12100, recent: sorted().slice(0, 15), quick: { out: {}, in: {} }, fixed: {}, debts: [], lenders: [] }; }
+      return { wallets: ['Cash sum', 'Card sum', 'Cash dollar', 'Visa', 'Master card'], outCats: [{ name: 'Exchange' }].concat(X.cats.map(function (c) { return { name: c }; })), inCats: ['Buraq dividend', 'Transfer profit', 'Gold', 'Other'], balances: X.bal, usage: { out: u, in: {} }, favWallet: { out: {}, in: {} }, defaultWallet: { out: 'Cash sum', in: 'Cash dollar' }, exPair: ['Cash dollar', 'Cash sum'], pairRate: {}, lastRate: 12100, recent: sorted().slice(0, 15), quick: { out: {}, in: {} }, fixed: {}, debts: [], lenders: [], pays: demoPays(X) }; }
+    if (action === 'pays') { var L = X.pays; if (b.op === 'save') { var o1 = L.filter(function (x) { return x.id === b.item.id; })[0]; if (o1) Object.assign(o1, b.item); else L.push(Object.assign(b.item, { id: 'd' + (++X.n) })); } if (b.op === 'remove') X.pays = L.filter(function (x) { return x.id !== b.id; }); if (b.op === 'skip') L.forEach(function (x) { if (x.id === b.id) x.skip = b.ym; }); return { pays: demoPays(X) }; }
     if (action === 'stats') { var days = {}, months = {}; X.rows.forEach(function (r) { if (r.sheet === 'in' || r.cat === 'Exchange') return; days[r.date] = (days[r.date] || 0) + r.usd; var m = months[r.date.slice(0, 7)] = months[r.date.slice(0, 7)] || {}, c = r.cat.trim(); m[c] = (m[c] || 0) + r.usd; });
       var income = {}; Object.keys(months).forEach(function (m, i) { income[m] = 900 + i * 137 % 700; }); return { days: days, months: months, income: income }; }
     if (action === 'history') { var l = sorted().filter(function (r) { return (!b.type || (b.type === r.sheet && r.cat !== 'Exchange')) && (!b.q || (r.cat + ' ' + r.note + ' ' + r.amount).toLowerCase().indexOf(b.q.toLowerCase()) >= 0) && (!b.month || r.date.slice(0, 7) === b.month) && (!b.wallet || r.wallet === b.wallet || r.to === b.wallet) && (!b.cat || r.cat === b.cat); }); return { items: l.slice(b.offset, b.offset + 60), total: l.length }; }
