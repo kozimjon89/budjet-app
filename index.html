@@ -71,6 +71,8 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 .sheet{width:100%;max-width:460px;max-height:90vh;overflow:auto;background:#FCF1E5;border-radius:30px 30px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));animation:su .26s cubic-bezier(.2,.9,.3,1)}@keyframes su{from{transform:translateY(40%)}}
 .f{display:block;margin-top:14px}.f>span{display:block;font-size:13px;color:var(--mut);margin:0 0 6px 4px}.ph2{font-size:14px;font-weight:600;margin:8px 4px 0;min-height:20px}.f input.bad{outline:2px solid var(--red);outline-offset:-2px}.f input,.f select{width:100%;height:50px;border-radius:18px;padding:0 16px;font-size:16px;-webkit-appearance:none;appearance:none}
 .wrap{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.sync{width:8px;height:8px;border-radius:50%;background:#F06834;display:inline-block;margin-left:8px;vertical-align:4px;animation:pu 1s infinite alternate}@keyframes pu{to{opacity:.2}}
+/* Klaviatura ochiq: pastki menyu yigʻiladi, --kb — klaviatura sahifa ustiga chiqqan joyning balandligi */
+.kb nav,.kb .fade{display:none}.kb #app{padding-bottom:calc(20px + var(--kb,0px))}.kb .ov{bottom:var(--kb,0px)}.kb .sheet{max-height:min(90vh,100%)}.kb .toast{bottom:auto;top:calc(14px + env(safe-area-inset-top))}
 @media(max-height:790px){.typing nav,.typing .fade{display:none}.typing #app{padding-bottom:20px}.typing .pad button{height:clamp(46px,8vh,64px)}.typing .pad .ok{height:auto}}
 ::-webkit-scrollbar{width:0;height:0}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
@@ -103,7 +105,7 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 (function () { 'use strict';   // Hammasi yopiq funksiya ichida: iPhone’dagi Telegram sahifaga oʻzining head, style, css oʻzgaruvchilarini qoʻshadi
 /* Personal budjet: Telegram Mini App ekran qismi. Server: Code.gs (Google Apps Script). */
 var API_URL = 'https://script.google.com/macros/s/AKfycbyDNMFKNOJB5HvsJBB8B-7mjAga8PXLiVil3_vW9uw8761tszuTDC7wjMUZfJnJONRV/exec';          // shu yerga Apps Script → Deploy → Manage deployments dagi …/exec manzilini qoʻying
-var VERSION = '2027-01-01.1';
+var VERSION = '2027-01-01.2';
 
 var TG = window.Telegram && window.Telegram.WebApp;
 var INIT = TG && TG.initData || '';
@@ -732,6 +734,26 @@ var ACT = {
 };
 // Klaviatura: tashqariga bosilsa yoki ekran surilsa yopiladi (iPhone buni oʻzi qilmaydi)
 function hide() { var f = document.activeElement; if (f && /^(INPUT|TEXTAREA)$/.test(f.tagName)) { f.blur(); return true; } }
+// Yozilayotgan maydon (izohda «Saqlash» bilan birga) klaviatura va menyu orqasida qolmasin
+function fieldOn() { var f = document.activeElement; return f && /^(INPUT|TEXTAREA)$/.test(f.tagName) ? f : null; }
+function shift(top, bot, lo, hi) { return bot > hi ? Math.min(bot - hi, top - lo) : top < lo ? top - lo : 0; }
+var held = false;   // barmoq ekranda: menyu qaytib, bosilayotgan tugma ustiga chiqib qolmasin
+function keyb() {
+  var f = navigator.maxTouchPoints > 0 && fieldOn(), b = document.body, v = window.visualViewport;
+  if (!f && held) return; b.classList.toggle('kb', !!f); if (!f) return b.style.removeProperty('--kb');
+  var hi = v ? v.offsetTop + v.height : innerHeight, lo = v ? v.offsetTop : 0;
+  b.style.setProperty('--kb', Math.max(0, Math.round(innerHeight - hi)) + 'px');
+  var box = f.closest('.sheet'), end = f.id === 'note' && $('[data-a=save]') || f.id === 'e_n' && $('[data-a=esave]') || f.closest('.f,.fld') || f;
+  var d = shift((f.closest('.f,.fld') || f).getBoundingClientRect().top, end.getBoundingClientRect().bottom, lo + 12, hi - 12);
+  if (d) (box || window).scrollBy(0, d);
+}
+function keybs() { [0, 120, 350, 700].forEach(function (t) { setTimeout(keyb, t); }); }   // iPhone klaviaturani sekin ochadi va sahifani oʻzi ham suradi
+document.addEventListener('focusin', keybs);
+document.addEventListener('focusout', function () { setTimeout(keyb, 300); });
+document.addEventListener('pointerdown', function () { held = true; }, true);
+['pointerup', 'pointercancel'].forEach(function (n) { document.addEventListener(n, function () { held = false; setTimeout(keyb, 300); }, true); });
+window.addEventListener('resize', keyb);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', keyb);
 var ty = null;
 document.addEventListener('touchstart', function (e) { ty = e.touches[0].clientY; }, { passive: true });
 document.addEventListener('touchmove', function (e) { if (ty !== null && Math.abs(e.touches[0].clientY - ty) > 24 && !e.target.closest('input,textarea')) { ty = null; hide(); } }, { passive: true });
