@@ -96,6 +96,10 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 .dbtn{display:flex;align-items:center;justify-content:space-between;width:100%;height:50px;border-radius:18px;padding:0 14px 0 16px;font-size:16px;text-align:left}.dbtn .i{color:var(--mut)}
 .bdg{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;padding:0 5px;background:#D6522A;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
 .disc.ok{background:#DEE8CE;color:#3F6A1E}.or{color:var(--or)}.two{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:18px}.two .pill{height:48px;border-radius:24px;font-weight:600}
+.rl{padding:13px 0}.rl+.rl{border-top:1px solid #F1E2D3}.rl input{width:154px;height:50px;border-radius:18px;padding:0 16px;font-size:17px;font-weight:600;text-align:right;letter-spacing:-.02em}
+.rl .row>div{min-width:0}.rl .tag{padding:6px 12px;display:inline-block}.rd:not(:empty){margin-top:10px}.rs{flex:1;min-width:0;height:46px;border-radius:18px;position:relative}.rs .i{position:absolute;right:10px;top:12px;color:var(--mut);pointer-events:none}.rl select{width:100%;height:100%;border-radius:18px;padding:0 34px 0 14px;font-size:16px;text-overflow:ellipsis;-webkit-appearance:none;appearance:none}
+.rl .go,.rl .warn .go{height:46px;color:#fff;font-weight:700;border-radius:23px;padding:0 16px!important;flex:none;white-space:nowrap;color:#fff;font-weight:700;background:linear-gradient(var(--b1),var(--b2));box-shadow:3px 4px 10px rgba(190,90,40,.36)}.rl .go:disabled{background:linear-gradient(#F0B793,#E39A78);box-shadow:none}
+.toast{z-index:25}
 </style>
 </head>
 <body>
@@ -107,7 +111,7 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 (function () { 'use strict';   // Hammasi yopiq funksiya ichida: iPhone’dagi Telegram sahifaga oʻzining head, style, css oʻzgaruvchilarini qoʻshadi
 /* Personal budjet: Telegram Mini App ekran qismi. Server: Code.gs (Google Apps Script). */
 var API_URL = 'https://script.google.com/macros/s/AKfycbyDNMFKNOJB5HvsJBB8B-7mjAga8PXLiVil3_vW9uw8761tszuTDC7wjMUZfJnJONRV/exec';          // shu yerga Apps Script → Deploy → Manage deployments dagi …/exec manzilini qoʻying
-var VERSION = '2027-01-01.5';
+var VERSION = '2027-01-01.6';
 
 var TG = window.Telegram && window.Telegram.WebApp;
 var INIT = TG && TG.initData || '';
@@ -507,7 +511,7 @@ function vWeeks(k) {
     }).join('') + '</div><div class="lb">' + w.map(function (x) { return '<span>' + x.l + '</span>'; }).join('') + '</div></div>';
 }
 function vStats() {
-  var h = head('Hisobot', '') + seg(['Hafta', 'Oy', 'Yil'], S.per, 'per');
+  var h = head('Hisobot', D.wallets ? '<button class="pill up press b" data-a="rec" style="flex:none">Solishtirish</button>' : '') + seg(['Hafta', 'Oy', 'Yil'], S.per, 'per');
   if (!ST) return h + (S.err ? errBox() : '<div class="mut" style="margin-top:40px;text-align:center">Hisoblanyapti…</div>');
   if (S.per) return h + vDash();
   var p = period(), max = Math.max.apply(null, p.bars.map(function (b) { return b.v; }).concat(p.avg)) * 1.12 || 1, dif = p.prev > 0 ? Math.round((p.sum / p.prev - 1) * 100) : null, sel = S.bar >= 0 && p.bars[S.bar];
@@ -581,6 +585,7 @@ function paint() {
   document.body.classList.toggle('typing', S.tab === 0 && !!S.pad);
   if (S.tab === 2) drawHist();
   if (S.tab === 1) fill();
+  recDraw();
   if (fid && $('#' + fid) && /^(note|q|lender|exact)$/.test(fid)) { var n = $('#' + fid); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
 }
 // Suyuqlik ekran ochilganda bir marta toʻladi, keyin tinch turadi
@@ -597,7 +602,7 @@ function drawToast() {
 
 /* ---------- pastdan chiqadigan oynalar ---------- */
 function open(html) { close(); sheet = document.createElement('div'); sheet.className = 'ov'; sheet.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '</div>'; document.body.appendChild(sheet); if (TG && TG.BackButton) TG.BackButton.show(); }
-function close() { if (sheet) sheet.remove(); sheet = null; if (TG && TG.BackButton) TG.BackButton.hide(); }
+function close() { if (sheet) sheet.remove(); sheet = null; rcOn = false; if (TG && TG.BackButton) TG.BackButton.hide(); }
 function shHead(t) { return '<div class="row"><h1 style="font-size:22px">' + esc(t) + '</h1><button class="round up" data-a="close" aria-label="Yopish"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'; }
 function allCats() { open(shHead('Kategoriyalar') + '<div class="fld in"><input id="cq" placeholder="Qidirish" aria-label="Kategoriya qidirish"></div><div class="cats" id="cl" style="margin-top:16px">' + catsFor(S.type).map(catBtn).join('') + '</div>'); }
 function opt(v, l, s) { return '<option value="' + esc(v) + '"' + (v === s ? ' selected' : '') + '>' + esc(l) + '</option>'; }
@@ -815,6 +820,82 @@ function paySave(btn) {
 var payLinked = false;
 function payLink() { if (payLinked || !/[?&]p=1\b/.test(location.search)) return; payLinked = true; if (D.pays && !sheet && !cal && !S.expr) payOpen(); }
 
+/* ---------- qoldiqni solishtirish ----------
+   Hamyonda aslida bor pul yoziladi, ilovadagi qoldiq bilan farqi chiqadi. Farq oddiy yozuv boʻlib qoʻshiladi (kam boʻlsa chiqim, koʻp boʻlsa kirim),
+   jadvaldagi eski yozuvlarga tegilmaydi. Qoldiqqa ochiq qarzga band dollar ham kiradi: u hali qoʻlda turadi. */
+var RC = { v: {}, c: {}, sep: '', at: 0, busy: false, old: false }, rcOn = false, RNOTE = 'Solishtirish';
+function recHas(w) { return ((D.balances || {})[w] || 0) + band(w); }
+// Farq: haqiqiy minus ilovadagi. null — yozilmagan. Tiyin va mayda yaxlitlash farq hisoblanmaydi
+function recDiff(w) {
+  var t = RC.v[w]; if (t == null || !/\d/.test(t)) return null;
+  var d = parse(t) - recHas(w), u = usd(w); d = u ? Math.round(d * 100) / 100 : Math.round(d);
+  return Math.abs(d) < (u ? 0.01 : 10) ? 0 : d;
+}
+function recUsd(w, d) { return usd(w) ? d : D.lastRate > 0 ? d / D.lastRate : 0; }
+// Bir hamyonda kam, boshqasida shuncha koʻp: almashtirish yozilmay qolgan. Chiqim va kirim qilib yozilsa, hisobot shishib ketadi
+function recPair() {
+  var ds = D.wallets.map(function (w) { return { w: w, d: recDiff(w) }; }).filter(function (x) { return x.d; }), best = null;
+  ds.forEach(function (a) { if (a.d < 0) ds.forEach(function (b) {
+    if (b.d < 0) return; var x = recUsd(a.w, -a.d), y = recUsd(b.w, b.d), g = x > 0 ? Math.abs(y / x - 1) : 1;
+    if (g <= 0.05 && (!best || g < best.g)) best = { a: a.w, b: b.w, x: -a.d, y: b.d, g: g };
+  }); });
+  return best;
+}
+function recOpen() {
+  if (Date.now() - RC.at > 6e5) RC.v = {};      // eski raqamlar bilan solishtirib qoʻyilmasin
+  RC.c = {}; RC.sep = ''; RC.at = Date.now(); RC.old = false; RC.busy = true;
+  open(shHead('Qoldiqni solishtirish') + '<div class="mut" style="margin:4px 2px 14px">Hozir aslida qancha borligini yozing. Keraksizini bo\'sh qoldiring.</div><div class="sm mut" id="r_s" role="status" style="margin:0 2px"></div>' +
+    '<div class="card up" style="padding:3px 16px">' + D.wallets.map(function (w, i) {
+      return '<div class="rl f" style="margin:0"><div class="row"><div><div class="b">' + esc(wn(w)) + '</div><div class="sm mut" id="r_a' + i + '"></div></div><input class="in" id="r_' + i + '" inputmode="decimal" autocomplete="off" maxlength="18" placeholder="' + (usd(w) ? '$' : 'so\'m') + '" aria-label="' + esc(wn(w)) + ', aslida bor" value="' + esc(RC.v[w] || '') + '"></div><div class="rd" id="r_d' + i + '"></div></div>';
+    }).join('') + '</div>');
+  rcOn = true; recDraw();
+  api('init').then(function (j) { RC.busy = false; if (Q.length) { RC.old = true; return recDraw(); } D = j; store('init', j); draw(); }, function () { RC.busy = false; RC.old = true; recDraw(); });
+}
+function recType(t) {
+  // Boʻshliqlar oʻzi qoʻyiladi, kursor oʻz raqami yonida qoladi
+  var r = t.value.slice(t.selectionStart).replace(/[^\d.,]/g, '').length, a = t.value.replace(/\./g, ',').replace(/[^\d,]/g, '').split(','), v = a[0].replace(/^0+(?=\d)/, '') + (a.length > 1 ? ',' + a.slice(1).join('').slice(0, 2) : '');
+  t.value = v ? pretty(v) : ''; for (var n = t.value.length; r > 0 && n > 0; ) if (/[\d,]/.test(t.value[--n])) r--;
+  try { t.setSelectionRange(n, n); } catch (e) {}
+  RC.v[D.wallets[+t.id.slice(2)]] = t.value; RC.at = Date.now(); recDraw();
+}
+function recDraw() {
+  if (!rcOn || !sheet) return;
+  var bad = Q.filter(function (x) { return x.err; }).length, wait = RC.busy || Q.length > 0, s = '';
+  if (bad) s = 'Yuborilmagan yozuv bor. Avval uni Tarix bo\'limida ko\'ring.'; else if (sending) s = 'Yozilyapti…'; else if (Q.length) s = 'Yuborilmagan yozuv bor, internet kelsa o\'zi ketadi.'; else if (RC.busy) s = 'Qoldiq yangilanyapti…'; else if (RC.old) s = 'Internet sekin, qoldiq biroz eski bo\'lishi mumkin.';
+  $('#r_s').textContent = s; $('#r_s').style.marginBottom = s ? '12px' : '';
+  var p = recPair(), pk = p ? p.a + '>' + p.b : ''; if (pk === RC.sep) p = null; else RC.sep = '';
+  var at = p ? Math.max(D.wallets.indexOf(p.a), D.wallets.indexOf(p.b)) : -1;      // taklif ikkita qatorning pastdagisida chiqadi
+  D.wallets.forEach(function (w, i) {
+    var d = recDiff(w), el = $('#r_d' + i), b = band(w), h = '', low = d < 0, names, c;
+    var sub = $('#r_a' + i); sub.textContent = d === 0 ? 'To\'g\'ri' : 'Ilovada ' + money(recHas(w), w) + (b ? ', ' + money(b, w) + ' band' : ''); sub.className = 'sm ' + (d === 0 ? 'grn b' : 'mut');
+    if (d) {
+      names = catsFor(low ? 'out' : 'in'); c = RC.c[w + low]; if (names.indexOf(c) < 0) c = names.filter(function (n) { return /^other$/i.test(n.trim()); })[0] || names[0];
+      h = '<span class="tag r">' + money(Math.abs(d), w) + (usd(w) ? '' : ' so\'m') + (low ? ' kam' : ' ko\'p') + '</span>';
+      if (p && (w === p.a || w === p.b)) { if (i === at) h += '<div class="warn" style="margin-top:10px"><div class="b">' + esc(wn(p.a)) + 'da kam, ' + esc(wn(p.b)) + 'da shuncha ko\'p</div><div style="margin-top:3px">Almashtirish yozilmay qolganga o\'xshaydi.</div><button class="go press" style="margin-top:10px" data-a="recex"' + (wait ? ' disabled' : '') + '>Almashtirish deb yozish</button><button style="display:block;padding:12px 0 2px" data-a="recsep" data-v="' + esc(pk) + '">Yo\'q, alohida yozaman</button></div>'; }
+      else h += '<div class="row" style="margin-top:10px"><span class="rs in"><select data-r="' + i + '" aria-label="' + (low ? 'Nimaga ketgan' : 'Qayerdan kelgan') + '">' + names.map(function (n) { return opt(n, n.trim(), c); }).join('') + '</select><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></span><button class="go press" data-a="recput" data-v="' + i + '"' + (wait ? ' disabled' : '') + '>' + (low ? 'Chiqimga yozish' : 'Kirimga yozish') + '</button></div>' +
+        (low ? '' : '<div class="sm mut" style="margin:8px 2px 0">Chiqim ikki marta yozilgan bo\'lsa, kirim yozmang, ortiqchasini Tarixdan o\'chiring.</div>');
+    }
+    if (el.was !== h) { el.was = h; el.innerHTML = h; }
+  });
+}
+function recSend(e, text) {
+  if (RC.busy || Q.length) return;
+  e.date = today(); e.note = RNOTE; var b = D.balances || (D.balances = {});
+  b[e.wallet] = (b[e.wallet] || 0) + (e.type === 'in' ? e.amount : -e.amount);
+  if (e.to) b[e.to] = (b[e.to] || 0) + (usd(e.wallet) === usd(e.to) ? e.amount : usd(e.wallet) ? e.amount * e.rate : e.amount / e.rate);
+  buzz('ok'); var u = push(e); say(text + ' yozildi', u); draw();
+}
+function recPut(i) {
+  var w = D.wallets[+i], d = recDiff(w), low = d < 0; if (!d) return;
+  var e = { type: low ? 'out' : 'in', wallet: w, amount: Math.abs(d), category: $('[data-r="' + i + '"]').value }; if (!low && !usd(w)) e.rate = D.lastRate;
+  recSend(e, e.category.trim() + ', ' + money(e.amount, w) + (usd(w) ? '' : ' so\'m'));
+}
+function recEx() {
+  var p = recPair(); if (!p) return; var e = { type: 'exchange', wallet: p.a, to: p.b, amount: p.x };
+  if (usd(p.a) === usd(p.b)) e.amount = Math.min(p.x, p.y); else e.rate = Math.round((usd(p.a) ? p.y / p.x : p.x / p.y) * 100) / 100;
+  recSend(e, 'Almashtirish, ' + money(e.amount, p.a));
+}
+
 /* ---------- kalendar ----------
    Telefonning kulrang kalendari oʻrniga. Kun bosilishi bilan sana tanlanadi, ✓ yoki tashqariga bosish yopadi.
    Nuqta: shu kuni sarf bor (Hisobotdagi kunlik sarf: almashtirish va investitsiya kirmaydi). */
@@ -889,6 +970,7 @@ var ACT = {
   settle: function (v) { settle(D.debts[v]); }, ssave: function (v, b) { ssave(b); }, esave: function (v, b) { esave(b); },
   edel: function (v, b) { if (Date.now() - sure > 4000) { sure = Date.now(); b.textContent = "Rostdan o'chiraymi? Yana bosing"; return; } sure = 0; var r = ed; close(); remove(r); },
   edit: function (v) { sure = 0; editor((H.items || D.recent)[v]); }, more: function () { if (!H.busy) loadHist(true); }, hretry: function () { loadHist(); }, reload: function () { refresh(); if (S.tab === 1) loadStats(); }, retry: function () { Q.forEach(function (x) { delete x.err; }); flush(); }, qdel: function (v) { Q.splice(v, 1); store('queue', Q); refresh(); },
+  rec: recOpen, recput: recPut, recex: recEx, recsep: function (v) { RC.sep = v; recDraw(); },
   pays: function () { payOpen(); }, pmode: function () { payOpen(true); }, pgo: payGo, pone: payOne, pmove: payMove, pday: payDay, pall: function (v) { po.all = +v; payDays(); }, pnav: function (v) { po.v = new Date(po.v.getFullYear(), po.v.getMonth() + +v, 1); payDays(); }, pedit: payEdit, psave: function (v, b) { paySave(b); },
   pskip: function (v, b) { var ym = today().slice(0, 7), on = pe.skip === ym; paySend(b, { op: 'skip', id: pe.id, ym: on ? '' : ym }, on ? 'Ro\'yxatga qaytdi' : 'Shu oy eslatilmaydi'); },
   pdel: function (v, b) { if (Date.now() - sure > 4000) { sure = Date.now(); b.textContent = 'Yana bosing'; return; } sure = 0; paySend(b, { op: 'remove', id: pe.id }, 'Ro\'yxatdan o\'chirildi'); },
@@ -915,6 +997,7 @@ function keyb() {
 }
 function keybs() { [0, 120, 350, 700].forEach(function (t) { setTimeout(keyb, t); }); }   // iPhone klaviaturani sekin ochadi va sahifani oʻzi ham suradi
 document.addEventListener('focusin', keybs);
+document.addEventListener('focusin', function (e) { var t = e.target; if (!/^r_\d$/.test(t.id) || !t.value) return; var v0 = t.value; function all() { if (t.value === v0) try { t.setSelectionRange(0, v0.length); } catch (x) {} } all(); setTimeout(all, 30); });   // bosilsa eski raqam belgilanadi, ustidan yozsa boʻladi
 document.addEventListener('focusout', function () { setTimeout(keyb, 300); });
 document.addEventListener('pointerdown', function () { held = true; }, true);
 ['pointerup', 'pointercancel'].forEach(function (n) { document.addEventListener(n, function () { held = false; setTimeout(keyb, 300); }, true); });
@@ -940,6 +1023,7 @@ var qT = 0;
 document.addEventListener('input', function (e) {
   var t = e.target;
   if (t.id === 'note') S.note = t.value; else if (t.id === 'lender') S.lender = t.value || '+'; else if (t.id === 'exact') { S.exact = t.value; $('#xh').innerHTML = exHint(); }
+  else if (/^r_\d$/.test(t.id)) recType(t); else if (t.dataset.r) { var rw = D.wallets[+t.dataset.r]; RC.c[rw + (recDiff(rw) < 0)] = t.value; }
   else if (/^s_/.test(t.id)) sCalc(t.id);
   else if (/^e_[apw]$/.test(t.id)) eHint();
   else if (t.id === 'q') { H.q = t.value; clearTimeout(qT); qT = setTimeout(function () { H.items = null; loadHist(); }, 450); }
@@ -968,6 +1052,7 @@ function demoApi(action, b) {
       if (i % 9 === 1) X.rows.push({ sheet: 'out', row: ++X.n, date: d, cat: 'Exchange', amount: 200, wallet: 'Cash dollar', rate: 12100, note: '', to: 'Cash sum', usd: 200 });
       if (i % 25 === 2) X.rows.push({ sheet: 'in', row: ++X.n, date: d, cat: 'Buraq dividend', amount: 500, wallet: 'Cash dollar', rate: null, note: '', to: '' }); }
   }
+  function move(r, k) { X.bal[r.wallet] += (r.sheet === 'in' ? 1 : -1) * k * r.amount; if (r.to) X.bal[r.to] += k * (usd(r.wallet) === usd(r.to) ? r.amount : usd(r.wallet) ? r.amount * r.rate : r.amount / r.rate); }
   function sorted() { return X.rows.slice().sort(function (p, q) { return p.date < q.date ? 1 : p.date > q.date ? -1 : q.row - p.row; }); }
   function run() {
     if (action === 'init') { var u = {}; X.rows.forEach(function (r) { if (r.cat !== 'Exchange') u[r.cat] = (u[r.cat] || 0) + 1; }); X.cats.forEach(function (c, i) { u[c] = 100 - i; });
@@ -976,8 +1061,8 @@ function demoApi(action, b) {
     if (action === 'stats') { var days = {}, months = {}; X.rows.forEach(function (r) { if (r.sheet === 'in' || r.cat === 'Exchange') return; days[r.date] = (days[r.date] || 0) + r.usd; var m = months[r.date.slice(0, 7)] = months[r.date.slice(0, 7)] || {}, c = r.cat.trim(); m[c] = (m[c] || 0) + r.usd; });
       var income = {}; Object.keys(months).forEach(function (m, i) { income[m] = 900 + i * 137 % 700; }); return { days: days, months: months, income: income }; }
     if (action === 'history') { var l = sorted().filter(function (r) { return (!b.type || (b.type === r.sheet && r.cat !== 'Exchange')) && (!b.q || (r.cat + ' ' + r.note + ' ' + r.amount).toLowerCase().indexOf(b.q.toLowerCase()) >= 0) && (!b.month || r.date.slice(0, 7) === b.month) && (!b.wallet || r.wallet === b.wallet || r.to === b.wallet) && (!b.cat || r.cat === b.cat); }); return { items: l.slice(b.offset, b.offset + 60), total: l.length }; }
-    if (action === 'add') { var e = b.entry, r = { sheet: e.type === 'in' ? 'in' : 'out', row: ++X.n, date: e.date, cat: e.type === 'exchange' ? 'Exchange' : e.category, amount: e.amount, wallet: e.wallet, rate: e.rate || null, note: e.note, to: e.to || '', usd: usd(e.wallet) ? e.amount : e.amount / 12100 }; X.rows.push(r); return { saved: r, balances: X.bal }; }
-    if (action === 'delete' || action === 'update') { var i = X.rows.findIndex(function (r) { return r.row === b.ref.row; }), o = X.rows[i]; if (action === 'delete') { X.rows.splice(i, 1); X.bal[o.wallet] += o.sheet === 'in' ? -o.amount : o.amount; return { balances: X.bal }; } Object.assign(o, { amount: b.entry.amount, wallet: b.entry.wallet, date: b.entry.date, note: b.entry.note, cat: b.entry.category || o.cat }); return { saved: o, balances: X.bal }; }
+    if (action === 'add') { var e = b.entry, r = { sheet: e.type === 'in' ? 'in' : 'out', row: ++X.n, date: e.date, cat: e.type === 'exchange' ? 'Exchange' : e.category, amount: e.amount, wallet: e.wallet, rate: e.rate || null, note: e.note, to: e.to || '', usd: usd(e.wallet) ? e.amount : e.amount / 12100 }; X.rows.push(r); move(r, 1); return { saved: r, balances: X.bal }; }
+    if (action === 'delete' || action === 'update') { var i = X.rows.findIndex(function (r) { return r.row === b.ref.row; }), o = X.rows[i]; if (action === 'delete') { X.rows.splice(i, 1); move(o, -1); return { balances: X.bal }; } Object.assign(o, { amount: b.entry.amount, wallet: b.entry.wallet, date: b.entry.date, note: b.entry.note, cat: b.entry.category || o.cat }); return { saved: o, balances: X.bal }; }
     throw new Error('Namunada bu ishlamaydi, Telegram ichida ishlaydi');
   }
   return new Promise(function (ok, no) { setTimeout(function () { try { ok(JSON.parse(JSON.stringify(run()))); } catch (e) { no(e); } }, 250); });
