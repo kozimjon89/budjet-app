@@ -71,6 +71,15 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 .sheet{width:100%;max-width:460px;max-height:90vh;overflow:auto;background:#FCF1E5;border-radius:30px 30px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));animation:su .26s cubic-bezier(.2,.9,.3,1)}@keyframes su{from{transform:translateY(40%)}}
 .f{display:block;margin-top:14px}.f>span{display:block;font-size:13px;color:var(--mut);margin:0 0 6px 4px}.ph2{font-size:14px;font-weight:600;margin:8px 4px 0;min-height:20px}.f input.bad{outline:2px solid var(--red);outline-offset:-2px}.f input,.f select{width:100%;height:50px;border-radius:18px;padding:0 16px;font-size:16px;-webkit-appearance:none;appearance:none}
 .wrap{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.sync{width:8px;height:8px;border-radius:50%;background:#F06834;display:inline-block;margin-left:8px;vertical-align:4px;animation:pu 1s infinite alternate}@keyframes pu{to{opacity:.2}}
+/* Yozish ekrani zich: «Saqlash» va sana pastki menyu ustida, surmasdan koʻrinadi (iPhone 402×742 dan) */
+.one #app{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(94px + env(safe-area-inset-bottom))}.one .fade{height:calc(94px + env(safe-area-inset-bottom));background:linear-gradient(rgba(252,190,138,0),#FBBD8B 34%)}
+.one #app .seg{margin-top:12px}.one .amt{margin-top:11px;padding:9px 18px 8px}
+.one .scroll{padding:12px 20px 16px;margin-bottom:-5px}.one .w{padding:9px 12px}.one .w i{margin-top:6px}
+.one #app .cats{margin-top:0;row-gap:9px}.one #app .cat{height:82px;padding-top:7px}.one #app .cats .sk{height:82px!important}.one #app .cat span:last-child{margin-top:4px}
+.one #app .fld{height:48px;margin-top:11px}.one #app .big{height:54px;border-radius:27px;margin-top:12px}.one #app .big+.sm{margin-top:8px!important}
+.one.ex #app{padding-bottom:calc(90px + env(safe-area-inset-bottom))}.one.ex #app .scroll{margin-bottom:-10px}.one.ex #app .b{margin-top:0!important}.one.ex #app .b+.scroll{padding-top:9px}.one.ex #app .w{padding:7px 12px}.one.ex #app .scroll+.fld{margin-top:1px!important}.one.ex #app .fld{height:44px;margin-top:9px}
+.one.ex #app .wrap{margin-top:6px}.one.ex #app .pill{height:36px}.one.ex #app #xh{margin-top:5px!important}.one.ex #app #xh:empty{display:none}.one.ex #app .big{height:50px;margin-top:9px}.one.ex #app .big+.sm{margin-top:4px!important}
+.one .toast{bottom:calc(14px + env(safe-area-inset-bottom));min-height:68px}
 /* Klaviatura ochiq: pastki menyu yigʻiladi, --kb — klaviatura sahifa ustiga chiqqan joyning balandligi */
 .kb nav,.kb .fade{display:none}.kb #app{padding-bottom:calc(20px + var(--kb,0px))}.kb .ov{bottom:var(--kb,0px)}.kb .sheet{max-height:min(90vh,100%)}.kb .toast{bottom:auto;top:calc(14px + env(safe-area-inset-top))}
 @media(max-height:790px){.typing nav,.typing .fade{display:none}.typing #app{padding-bottom:20px}.typing .pad button{height:clamp(46px,8vh,64px)}.typing .pad .ok{height:auto}}
@@ -111,7 +120,7 @@ nav button{z-index:1;font-size:11.5px;font-weight:600;color:#5F4030;display:flex
 (function () { 'use strict';   // Hammasi yopiq funksiya ichida: iPhone’dagi Telegram sahifaga oʻzining head, style, css oʻzgaruvchilarini qoʻshadi
 /* Personal budjet: Telegram Mini App ekran qismi. Server: Code.gs (Google Apps Script). */
 var API_URL = 'https://script.google.com/macros/s/AKfycbyDNMFKNOJB5HvsJBB8B-7mjAga8PXLiVil3_vW9uw8761tszuTDC7wjMUZfJnJONRV/exec';          // shu yerga Apps Script → Deploy → Manage deployments dagi …/exec manzilini qoʻying
-var VERSION = '2027-01-01.6';
+var VERSION = '2027-01-02.1';
 
 var TG = window.Telegram && window.Telegram.WebApp;
 var INIT = TG && TG.initData || '';
@@ -574,7 +583,7 @@ function loading() {
     '<div style="margin-top:18px">' + sk(48, 24) + '</div><div style="margin-top:14px">' + sk(84, 24) + '</div><div class="quick" style="margin:16px 0 14px">' + w + '</div><div class="cats">' + c + '</div>';
 }
 // Xato jim qolmaydi: chizishda nimadir buzilsa, sababi ekranda koʻrinadi
-function draw() {
+function draw() { document.body.classList.toggle('one', S.tab === 0);
   try { paint(); } catch (e) { try { $('#app').innerHTML = '<h1>Personal budjet</h1>' + errBox('Ekranda xato: ' + e.message); } catch (x) {} }
 }
 function paint() {
@@ -582,7 +591,7 @@ function paint() {
   drawNav();
   if (!D) { app.innerHTML = head(hello(), '') + (S.err ? errBox() : loading()); return; }
   app.innerHTML = [vWrite, vStats, vHist][S.tab]() + (S.err && S.tab === 0 && !S.pad ? errBox() : '') + (DEMO && S.tab === 0 && !S.pad ? '<div class="sm mut" style="text-align:center;margin-top:8px">Namuna: raqamlar o\'ylab topilgan</div>' : '');
-  document.body.classList.toggle('typing', S.tab === 0 && !!S.pad);
+  document.body.classList.toggle('typing', S.tab === 0 && !!S.pad); document.body.classList.toggle('ex', S.type === 'exchange' && !S.pad);
   if (S.tab === 2) drawHist();
   if (S.tab === 1) fill();
   recDraw();
